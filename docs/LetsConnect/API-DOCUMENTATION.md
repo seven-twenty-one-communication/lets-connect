@@ -21,7 +21,7 @@
 | Discovery | `GET /discover?cursor=&language=&interest=`; `GET /profiles/{id}` | Public projection and visibility/blocks enforced. Nearby endpoint only after explicit approval. |
 | Connections | `POST /connections`; `GET /connections`; `POST /connections/{id}/accept`; `POST /connections/{id}/decline`; `DELETE /connections/{id}` | Actor from token; state-checked/idempotent. Exact consent requirement unresolved. |
 | Messaging | `GET /conversations`; `GET /conversations/{id}/messages?before=`; `POST /conversations/{id}/messages` | Participant-only; bounded body; rate-limited; safety enforcement. |
-| Calls | `POST /calls`; `GET /calls/{id}`; `POST /calls/{id}/accept`; `POST /calls/{id}/decline`; `POST /calls/{id}/end`; `GET /calls?cursor=` | Participant/role authorization; transitions and idempotency; price omitted unless approved. |
+| Calls | `POST /calls`; `GET /calls/{id}`; `POST /calls/{id}/accept`; `POST /calls/{id}/confirm-audio`; `POST /calls/{id}/decline`; `POST /calls/{id}/end`; `GET /calls?cursor=` | Participant/role authorization; `GET /calls/{id}` returns only the caller/listener-visible session ID and state. Acceptance enters `ACCEPTED`; the authenticated caller confirms the Agora remote-user-joined callback before the server enters `CONNECTED` and charges the first unit. |
 | Rooms | `GET/POST /rooms`; `POST /rooms/{id}/join`; `POST /rooms/{id}/leave`; `GET /rooms/{id}/members` | Public/private room policy and membership authorization. |
 | Wallet | `GET /me/wallet`; `GET /me/wallet/transactions`; `POST /payment-orders`; `POST /payment-orders/{id}/verify` | Only if monetization approved; provider verification and ledger authority. |
 | Safety | `POST /users/{id}/blocks`; `DELETE /users/{id}/blocks/{blockedId}`; `POST /reports` | Self as actor; reason enum; no cross-user mutation. |
@@ -63,6 +63,15 @@ Idempotency-Key: 9590a98b-e922-419e-8d50-51a22e6b7b68
 ```
 
 Never include actual token in logs or analytics. Return credentials through an authenticated, non-cacheable response specific to the participant.
+
+After the Agora SDK reports the remote participant joining, the caller confirms the connection:
+
+```http
+POST /api/v1/calls/18b79698-f12d-4113-9c2a-1408e3056fd8/confirm-audio
+Authorization: ******
+```
+
+Only the caller may confirm this transition. The server records its own connection time and starts billing after this request. This is currently an authenticated client-reported RTC event, not an Agora server-side callback; validate authoritative provider evidence and interruption accounting before production financial use.
 
 ## Validation and authorization
 

@@ -4,6 +4,8 @@ import com.letsconnect.app.model.entity.ListenerProfile;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.enums.KycStatus;
 import com.letsconnect.app.model.enums.UserRole;
+import com.letsconnect.app.model.enums.CallStatus;
+import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
@@ -34,6 +36,41 @@ public class ListenerController {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final AuthenticatedUser authenticatedUser;
+    private final CallSessionRepository callSessionRepository;
+
+    @GetMapping("/me")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyListenerProfile() {
+        UUID userId = authenticatedUser.currentUserId();
+        return listenerProfileRepository.findByUserId(userId)
+                .<ResponseEntity<?>>map(profile -> ResponseEntity.ok(listenerResponse(profile)))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/me/incoming-calls")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyIncomingCalls() {
+        UUID userId = authenticatedUser.currentUserId();
+        ListenerProfile profile = listenerProfileRepository.findByUserId(userId).orElse(null);
+        if (profile == null || profile.getKycStatus() != KycStatus.VERIFIED) {
+            return ResponseEntity.status(403).body(Map.of("message", "Verified listener access is required"));
+        }
+        if (!Boolean.TRUE.equals(profile.getIsOnline()) || Boolean.TRUE.equals(profile.getIsOnCall())) {
+            return ResponseEntity.ok(List.of());
+        }
+        return ResponseEntity.ok(callSessionRepository
+                .findByListenerIdAndStatusOrderByInitiatedAtDesc(userId, CallStatus.RINGING)
+                .stream()
+                .map(call -> Map.<String, Object>of(
+                        "callSessionId", call.getId(),
+                        "callerNickname", call.getCaller().getNickname(),
+                        "callerAvatarUrl", call.getCaller().getAvatarUrl(),
+                        "categoryName", call.getCategory() == null ? "Conversation" : call.getCategory().getName(),
+                        "ratePerMinuteCoins", call.getRatePerMinuteCoins(),
+                        "initiatedAt", call.getInitiatedAt()
+                ))
+                .toList());
+    }
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -95,7 +132,7 @@ public class ListenerController {
         if (profile.getKycStatus() != KycStatus.VERIFIED) {
             return ResponseEntity.status(403).body("Listener account is not verified");
         }
-        profile.setIsOnline(!profile.getIsOnline());
+        profile.setIsOnline(!Boolean.TRUE.equals(profile.getIsOnline()));
         profile.setLastSeenAt(ZonedDateTime.now());
         listenerProfileRepository.save(profile);
 

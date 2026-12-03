@@ -123,8 +123,65 @@ export interface MeProfile {
   role: 'USER' | 'LISTENER' | 'ADMIN';
 }
 
+export interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  iconUrl?: string;
+}
+
+export interface ListenerProfile {
+  userId: string;
+  nickname: string;
+  avatarUrl: string;
+  languages: string[];
+  bio?: string;
+  pricePerMinuteCoins: number;
+  isOnline: boolean;
+  isOnCall: boolean;
+  kycStatus: 'NOT_SUBMITTED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+  categories: Category[];
+}
+
+export interface IncomingCall {
+  callSessionId: string;
+  callerNickname: string;
+  callerAvatarUrl: string;
+  categoryName: string;
+  ratePerMinuteCoins: number;
+}
+
+export interface WalletBalance {
+  userId: string;
+  coinBalance: number;
+}
+
+export type CallState =
+  | 'INITIATED'
+  | 'RINGING'
+  | 'ACCEPTED'
+  | 'CONNECTED'
+  | 'COMPLETED'
+  | 'REJECTED'
+  | 'MISSED'
+  | 'BUSY'
+  | 'FAILED';
+
 export async function getMe(): Promise<MeProfile> {
   const response = await apiClient.get<MeProfile>('/me');
+  return response.data;
+}
+
+export async function updateMyProfile(
+  profile: Pick<MeProfile, 'nickname'> & Partial<Pick<MeProfile, 'preferredLanguages'>>,
+): Promise<MeProfile> {
+  const response = await apiClient.patch<MeProfile>('/me', profile);
+  return response.data;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  const response = await apiClient.get<Category[]>('/categories');
   return response.data;
 }
 
@@ -184,4 +241,177 @@ export async function rejectCall(callId: string): Promise<void> {
 
 export async function endCall(callId: string): Promise<void> {
   await apiClient.post(`/calls/${callId}/end`);
+}
+
+export async function getCallStatus(
+  callId: string,
+): Promise<{callSessionId: string; status: CallState}> {
+  const response = await apiClient.get<{
+    callSessionId: string;
+    status: CallState;
+  }>(`/calls/${callId}`);
+  return response.data;
+}
+
+export async function confirmCallAudio(callId: string): Promise<void> {
+  await apiClient.post(`/calls/${callId}/confirm-audio`);
+}
+
+export async function getWalletBalance(): Promise<WalletBalance> {
+  const response = await apiClient.get<WalletBalance>('/me/wallet');
+  return response.data;
+}
+
+export async function blockUser(
+  userId: string,
+  blockedUserId: string,
+): Promise<void> {
+  await apiClient.post(`/safety/${userId}/blocks`, {blockedUserId});
+}
+
+export async function reportUser(
+  userId: string,
+  reportedUserId: string,
+  reason: string,
+): Promise<void> {
+  await apiClient.post(`/safety/${userId}/reports`, {
+    reportedUserId,
+    reason,
+  });
+}
+
+export async function getMyListenerProfile(): Promise<ListenerProfile | null> {
+  const response = await apiClient.get<ListenerProfile | null>('/listeners/me');
+  return response.status === 204 ? null : response.data;
+}
+
+export async function applyAsListener(
+  userId: string,
+  application: {
+    bio: string;
+    pricePerMinuteCoins: number;
+    categoryIds: number[];
+  },
+): Promise<void> {
+  await apiClient.post('/listeners/apply', {
+    userId,
+    ...application,
+  });
+}
+
+export async function setListenerOnline(userId: string): Promise<ListenerProfile> {
+  const response = await apiClient.post<ListenerProfile>(
+    `/listeners/${userId}/toggle-online`,
+  );
+  return response.data;
+}
+
+export async function getIncomingCalls(): Promise<IncomingCall[]> {
+  const response = await apiClient.get<IncomingCall[]>('/listeners/me/incoming-calls');
+  return response.data;
+}
+
+export interface CallHistoryItem {
+  callSessionId: string;
+  role: 'CALLER' | 'LISTENER';
+  peerUserId: string;
+  peerNickname: string;
+  peerAvatarUrl: string;
+  status: CallState;
+  ratePerMinuteCoins: number;
+  durationSeconds: number;
+  totalCoinsCharged: number;
+  listenerCoinsEarned: number;
+  initiatedAt: string;
+  reviewed: boolean;
+}
+
+export async function getCallHistory(): Promise<CallHistoryItem[]> {
+  const response = await apiClient.get<CallHistoryItem[]>('/calls/history');
+  return response.data;
+}
+
+export async function submitCallReview(
+  callId: string,
+  payload: {rating: number; feedbackTags?: string; reviewText?: string},
+): Promise<void> {
+  await apiClient.post(`/calls/${callId}/review`, payload);
+}
+
+export interface CoinPackage {
+  id: number;
+  playProductId: string;
+  coinAmount: number;
+  bonusCoins: number;
+  priceInInr: number;
+  displayTitle: string;
+}
+
+export interface CoinTransaction {
+  id: string;
+  amount: number;
+  balanceAfter: number;
+  transactionType: string;
+  description?: string;
+  createdAt: string;
+}
+
+export async function getCoinPackages(): Promise<CoinPackage[]> {
+  const response = await apiClient.get<CoinPackage[]>('/me/wallet/packages');
+  return response.data;
+}
+
+export async function getWalletTransactions(): Promise<CoinTransaction[]> {
+  const response = await apiClient.get<CoinTransaction[]>('/me/wallet/transactions');
+  return response.data;
+}
+
+export async function addTestCoins(userId: string, coins: number = 100): Promise<number> {
+  const rootUrl = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+  const response = await apiClient.post<{newBalance: number}>(
+    `${rootUrl}/api/wallet/${userId}/add-test-coins`,
+    null,
+    {params: {coins}},
+  );
+  return response.data.newBalance;
+}
+
+export interface BlockedUser {
+  userId: string;
+  nickname: string;
+  createdAt: string;
+}
+
+export async function getBlockedUsers(userId: string): Promise<BlockedUser[]> {
+  const response = await apiClient.get<BlockedUser[]>(`/safety/${userId}/blocks`);
+  return response.data;
+}
+
+export async function unblockUser(userId: string, blockedUserId: string): Promise<void> {
+  await apiClient.delete(`/safety/${userId}/blocks/${blockedUserId}`);
+}
+
+export interface PayoutItem {
+  id: string;
+  coinsRedeemed: number;
+  grossAmountInr: number;
+  tdsPercentage: number;
+  netAmountInr: number;
+  upiId: string;
+  status: string;
+  createdAt: string;
+}
+
+export async function requestPayout(payload: {
+  coinsToRedeem: number;
+  upiId: string;
+  panNumber?: string;
+}): Promise<PayoutItem> {
+  const response = await apiClient.post<PayoutItem>('/payouts/request', payload);
+  return response.data;
+}
+
+export async function getMyPayouts(): Promise<PayoutItem[]> {
+  const response = await apiClient.get<PayoutItem[]>('/payouts/my');
+  return response.data;
 }

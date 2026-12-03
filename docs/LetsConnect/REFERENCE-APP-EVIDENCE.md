@@ -2,7 +2,7 @@
 
 ## Source
 
-- Google Play listing: [Connecto - Online Friendship](https://play.google.com/store/apps/details?id=com.connecto&hl=en_IN&gl=IN), retrieved/reviewed 2026-11-18.
+- Google Play listing: [Connecto - Online Friendship](https://play.google.com/store/apps/details?id=com.connecto&hl=en_IN&gl=IN), initially retrieved/reviewed 2026-11-18 and listing description rechecked 2026-11-24.
 - Six screenshot assets displayed on the Google Play listing were retrieved and visually reviewed on 2026-11-18. They are promotional listing images, not a screen recording or a complete walkthrough.
 - No user-provided screenshots or recordings.
 - Repository evidence: source, current README and documentation; these describe this project, not the commercial reference app.

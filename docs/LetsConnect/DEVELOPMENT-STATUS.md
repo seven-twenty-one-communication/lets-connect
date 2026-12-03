@@ -1,6 +1,6 @@
 # Connecto — Development Status
 
-**Blueprint status:** documentation approved for generation; implementation status must be updated only from verified evidence. **Last reviewed:** 2026-11-18.
+**Blueprint status:** documentation approved for generation; implementation status must be updated only from verified evidence. **Last reviewed:** 2026-11-24.
 
 ## Phase tracker
 
@@ -8,9 +8,9 @@
 |---|---|---|
 | 00 Reference and decisions | In progress | Evidence ledger and owner decisions closed or explicitly deferred. |
 | 01 Foundation, identity, profiles | In progress (limited authentication slice) | Full session/security/profile contract, migrations, tests and mobile flow verified. |
-| 02 Discovery, direct calling, privacy | Not started | Approved discovery semantics and privacy/consent tests. |
+| 02 Discovery, direct calling, privacy | In progress (caller mobile slice) | Full role flows, approved matching semantics and privacy/consent tests. |
 | 03 Messaging, notifications | Deferred pending reference verification | Owner deferred one-to-one text chat until the live app flow is verified. |
-| 04 One-to-one audio | Not started | Real provider E2E lifecycle and failure recovery. |
+| 04 One-to-one audio | In progress (caller mobile slice) | Two-party provider E2E lifecycle, authoritative connection evidence and failure recovery. |
 | 05 Voice rooms | Deferred pending reference verification | Listing description mentions rooms, but none of six reviewed listing screenshots shows a room flow; owner is unsure rooms exist in the app. |
 | 06 Wallet, payment, settlement | Not started | Approved economics, balanced ledger, provider verification and reconciliation. |
 | 07 Host experience and payouts | Not started | Approved host policy, legal checks and secured payout flow, if in scope. |
@@ -23,9 +23,9 @@ Evidence inventory is in [PROJECT-OVERVIEW.md](PROJECT-OVERVIEW.md) and [REFEREN
 
 ## Current implementation evidence
 
-The Phase 01 implementation has started with a limited foundation slice: React Native has a typed API client, Keychain-backed access-token helpers, environment-based API configuration, and OTP/session restore UI. The backend exposes compatibility `/api/v1/auth/send-otp`, `/api/v1/auth/verify-otp`, and authenticated `GET/PATCH /api/v1/me`. This is not a complete authentication or session flow. Firebase exchange, refresh/revoke, account lifecycle and mobile E2E remain incomplete. Focused backend tests and mobile/admin TypeScript/lint checks pass.
+The mobile app now has OTP/session restore, topic-based listener discovery, profile display-name editing, wallet balance display, explicit per-minute call-price confirmation, block/report actions, and a caller-side Agora audio screen. The backend exposes authenticated call-state retrieval and separates listener acceptance (`ACCEPTED`) from `CONNECTED`; the caller confirms after the Agora SDK reports the remote participant joining, and the server then starts first-minute billing. Targeted backend tests and mobile TypeScript/lint checks cover this slice.
 
-This is not a complete or production-ready authentication flow. Firebase Phone Authentication and FCM are selected directions but are not configured or integrated; the current OTP delivery path is not production-ready. Backend Firebase ID-token verification/exchange, app session refresh/revocation, push-token lifecycle, complete server-side authorization, profile, account lifecycle, database migrations, and end-to-end tests remain incomplete. Existing call, wallet, and discovery demo behavior remains out of scope for this slice.
+This is not a complete or production-ready product flow. The call connection signal is caller-reported, not a trusted Agora server callback; interrupted-audio billing and provider failure/refund handling remain unresolved. The listener-side mobile incoming-call experience and RTC end-to-end verification are incomplete. An Android Gradle shell is present, but a debug build could not be verified because the environment has no configured Android SDK; no iOS native project is included. AI avatar creation, language filters, voice-room behavior, and text chat are not implemented; room/chat remain deferred pending authorized live-app evidence. Firebase Phone Authentication and FCM are not configured, the current OTP delivery path is not production-ready, and session refresh/revocation, account lifecycle, and payment integrations remain incomplete.
 
 ## Decisions recorded
 
@@ -52,7 +52,7 @@ This is not a complete or production-ready authentication flow. Firebase Phone A
 
 ## Blockers / unresolved decisions
 
-Remaining blockers: authorized live-app evidence for exact screens and whether rooms/chat exist; language catalog, profile fields, matching/ranking and presence freshness; wallet catalog and campaign policy; per-minute user price; interruption evidence/grace and other failure/refund policy; Host payout threshold/timing/provider and review details; store/payment compliance; retention/deletion; admin product scope/framework; scale/SLO; Firebase project setup and India production SMS configuration/billing/quotas; RTC, payment and hosting accounts. India-specific review is required to determine age-assurance and Host payout identity-document requirements; legal/platform obligations including 18+ require qualified review. Do not infer completion from an API or entity existing.
+Remaining blockers: authorized live-app evidence for exact screens and whether rooms/chat exist; language catalog, profile fields, matching/ranking and presence freshness; authoritative RTC connection/interruption evidence and failure/refund policy; listener-side mobile flow; wallet catalog and campaign policy; per-minute user price; Host payout threshold/timing/provider and review details; store/payment compliance; retention/deletion; admin product scope/framework; scale/SLO; Firebase project setup and India production SMS configuration/billing/quotas; RTC, payment and hosting accounts. India-specific review is required to determine age-assurance and Host payout identity-document requirements; legal/platform obligations including 18+ require qualified review. Do not infer completion from an API or entity existing.
 
 ## Status rules
 
@@ -60,4 +60,4 @@ Remaining blockers: authorized live-app evidence for exact screens and whether r
 
 ## Next recommended work
 
-Continue Phase 01 only on approved, policy-independent foundation work; keep Phase 00 in progress until authorized live-app evidence and required India legal/store/provider reviews close or formally disposition the remaining blockers. Do not copy protected branding/assets or invent unverified reference behavior. Do not start financial, location, KYC or recording flows while required decisions are open.
+Continue the caller/host experience only on approved, evidence-backed behavior. Keep Phase 00 in progress until authorized live-app evidence and required India legal/store/provider reviews close or formally disposition the remaining blockers. Do not copy protected branding/assets or invent unverified reference behavior. Do not treat caller-reported RTC events as authoritative for production billing or start location, KYC, or recording flows while required decisions are open.

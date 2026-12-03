@@ -121,4 +121,33 @@ public class WalletService {
                         .build()
         );
     }
+
+    @Transactional
+    public boolean debitEarnedCoinsForPayout(UUID listenerUserId, long coinsToRedeem, String refId, String description) {
+        if (coinsToRedeem <= 0) {
+            throw new IllegalArgumentException("Redemption amount must be positive");
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(listenerUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for listener: " + listenerUserId));
+
+        if (wallet.getEarnedCoinsBalance() < coinsToRedeem) {
+            return false;
+        }
+
+        wallet.setEarnedCoinsBalance(wallet.getEarnedCoinsBalance() - coinsToRedeem);
+        walletRepository.save(wallet);
+
+        coinTransactionRepository.save(
+                CoinTransaction.builder()
+                        .wallet(wallet)
+                        .user(wallet.getUser())
+                        .amount(-coinsToRedeem)
+                        .balanceAfter(wallet.getEarnedCoinsBalance())
+                        .transactionType(TransactionType.PAYOUT_WITHDRAWAL)
+                        .referenceId(refId)
+                        .description(description)
+                        .build()
+        );
+        return true;
+    }
 }

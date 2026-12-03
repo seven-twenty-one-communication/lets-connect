@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import org.springframework.data.domain.Pageable;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +19,9 @@ import java.util.UUID;
 public interface CallSessionRepository extends JpaRepository<CallSession, UUID> {
     Optional<CallSession> findByChannelName(String channelName);
     List<CallSession> findByStatus(CallStatus status);
+    List<CallSession> findByStatusAndInitiatedAtBefore(CallStatus status, ZonedDateTime cutoff);
+    List<CallSession> findByListenerIdAndStatusOrderByInitiatedAtDesc(UUID listenerId, CallStatus status);
+    List<CallSession> findByCallerIdOrListenerIdOrderByInitiatedAtDesc(UUID callerId, UUID listenerId, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM CallSession c WHERE c.id = :callId")

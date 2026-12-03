@@ -2,12 +2,14 @@ package com.letsconnect.app.controller;
 
 import com.letsconnect.app.dto.CallInitiateRequest;
 import com.letsconnect.app.dto.CallTokenResponse;
+import com.letsconnect.app.model.entity.CallReview;
 import com.letsconnect.app.model.entity.CallSession;
 import com.letsconnect.app.model.entity.Category;
 import com.letsconnect.app.model.entity.ListenerProfile;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.enums.CallStatus;
 import com.letsconnect.app.model.enums.DisconnectReason;
+import com.letsconnect.app.repository.CallReviewRepository;
 import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
@@ -26,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.ZonedDateTime;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -39,11 +42,60 @@ public class CallController {
     private final UserBlockRepository userBlockRepository;
     private final CategoryRepository categoryRepository;
     private final CallSessionRepository callSessionRepository;
+    private final CallReviewRepository callReviewRepository;
     private final AgoraAccessToken2Service agoraTokenService;
     private final CallSignalingService signalingService;
     private final CallBillingProcessor billingProcessor;
     private final WalletService walletService;
     private final AuthenticatedUser authenticatedUser;
+
+    @GetMapping("/{callId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getCallStatus(@PathVariable UUID callId) {
+        CallSession session = callSessionRepository.findById(callId).orElse(null);
+        if (session == null) {
+            return ResponseEntity.notFound().build();
+        }
+        authenticatedUser.requireParticipant(session.getCaller().getId(), session.getListener().getId());
+        return ResponseEntity.ok(Map.of(
+                "callSessionId", session.getId(),
+                "status", session.getStatus()
+        ));
+    }
+
+    @PostMapping("/{callId}/confirm-audio")
+    @Transactional
+    public ResponseEntity<?> confirmCallAudio(@PathVariable UUID callId) {
+        CallSession session = callSessionRepository.findByIdForUpdate(callId).orElse(null);
+        if (session == null) {
+            return ResponseEntity.notFound().build();
+        }
+        authenticatedUser.require(session.getCaller().getId());
+        if (session.getStatus() == CallStatus.CONNECTED) {
+            return ResponseEntity.ok(Map.of("callSessionId", session.getId(), "status", session.getStatus()));
+        }
+        if (session.getStatus() != CallStatus.ACCEPTED) {
+            return ResponseEntity.badRequest().body("Only an accepted call can confirm audio");
+        }
+
+        session.setStatus(CallStatus.CONNECTED);
+        session.setConnectedAt(ZonedDateTime.now());
+        callSessionRepository.save(session);
+        if (!billingProcessor.startCall(session.getId())) {
+            session.setStatus(CallStatus.COMPLETED);
+            session.setEndedAt(ZonedDateTime.now());
+            session.setDisconnectReason(DisconnectReason.BALANCE_EXHAUSTED);
+            listenerProfileRepository.findByUserId(session.getListener().getId()).ifPresent(profile -> {
+                profile.setIsOnCall(false);
+                listenerProfileRepository.save(profile);
+            });
+            callSessionRepository.save(session);
+            signalingService.sendCallEnded(session.getId(), "BALANCE_EXHAUSTED", 0);
+            return ResponseEntity.badRequest().body("Insufficient coin balance to start the call");
+        }
+
+        return ResponseEntity.ok(Map.of("callSessionId", session.getId(), "status", session.getStatus()));
+    }
 
     @PostMapping({"", "/initiate"})
     @Transactional
@@ -65,7 +117,7 @@ public class CallController {
             return ResponseEntity.badRequest().body("Listener is currently offline");
         }
         if (listenerProfile.getIsOnCall()) {
-            return ResponseEntity.badRequest().body("Listener is currently busy on another call");
+            return ResponseEntity.status(409).body("Listener is currently busy on another call");
         }
 
         // Enforce minimum balance
@@ -135,21 +187,8 @@ public class CallController {
         }
         authenticatedUser.require(session.getListener().getId());
 
-        session.setStatus(CallStatus.CONNECTED);
-        session.setConnectedAt(ZonedDateTime.now());
+        session.setStatus(CallStatus.ACCEPTED);
         callSessionRepository.save(session);
-        if (!billingProcessor.startCall(session.getId())) {
-            session.setStatus(CallStatus.COMPLETED);
-            session.setEndedAt(ZonedDateTime.now());
-            session.setDisconnectReason(DisconnectReason.BALANCE_EXHAUSTED);
-            listenerProfileRepository.findByUserId(session.getListener().getId()).ifPresent(profile -> {
-                profile.setIsOnCall(false);
-                listenerProfileRepository.save(profile);
-            });
-            callSessionRepository.save(session);
-            signalingService.sendCallEnded(session.getId(), "BALANCE_EXHAUSTED", 0);
-            return ResponseEntity.badRequest().body("Insufficient coin balance to start the call");
-        }
 
         // Generate production Agora AccessToken2 for listener
         String listenerToken = agoraTokenService.buildToken(session.getChannelName(), 0);
@@ -202,8 +241,14 @@ public class CallController {
     ) {
         CallSession session = callSessionRepository.findByIdForUpdate(callId)
                 .orElseThrow(() -> new IllegalArgumentException("Call session not found"));
-        if (session.getStatus() != CallStatus.RINGING && session.getStatus() != CallStatus.CONNECTED) {
-            return ResponseEntity.badRequest().body("Call has already ended");
+        if (session.getStatus() != CallStatus.RINGING
+                && session.getStatus() != CallStatus.ACCEPTED
+                && session.getStatus() != CallStatus.CONNECTED) {
+            return ResponseEntity.ok(Map.of(
+                    "callSessionId", session.getId(),
+                    "status", session.getStatus(),
+                    "durationSeconds", session.getDurationSeconds() == null ? 0 : session.getDurationSeconds()
+            ));
         }
         authenticatedUser.requireParticipant(session.getCaller().getId(), session.getListener().getId());
 
@@ -226,5 +271,95 @@ public class CallController {
 
         signalingService.sendCallEnded(session.getId(), reason.name(), session.getDurationSeconds());
         return ResponseEntity.ok("Call ended successfully");
+    }
+
+    @GetMapping("/history")
+    @Transactional(readOnly = true)
+    public ResponseEntity<java.util.List<Map<String, Object>>> getCallHistory() {
+        UUID userId = authenticatedUser.currentUserId();
+        var page = org.springframework.data.domain.PageRequest.of(0, 50);
+        java.util.List<Map<String, Object>> history = callSessionRepository
+                .findByCallerIdOrListenerIdOrderByInitiatedAtDesc(userId, userId, page)
+                .stream()
+                .map(session -> {
+                    boolean isCaller = session.getCaller().getId().equals(userId);
+                    User peer = isCaller ? session.getListener() : session.getCaller();
+                    boolean reviewed = callReviewRepository.existsByCallSessionId(session.getId());
+                    Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("callSessionId", session.getId());
+                    row.put("role", isCaller ? "CALLER" : "LISTENER");
+                    row.put("peerUserId", peer.getId());
+                    row.put("peerNickname", peer.getNickname());
+                    row.put("peerAvatarUrl", peer.getAvatarUrl());
+                    row.put("status", session.getStatus());
+                    row.put("ratePerMinuteCoins", session.getRatePerMinuteCoins());
+                    row.put("durationSeconds", session.getDurationSeconds() == null ? 0 : session.getDurationSeconds());
+                    row.put("totalCoinsCharged", session.getTotalCoinsCharged() == null ? 0L : session.getTotalCoinsCharged());
+                    row.put("listenerCoinsEarned", session.getListenerCoinsEarned() == null ? 0L : session.getListenerCoinsEarned());
+                    row.put("initiatedAt", session.getInitiatedAt());
+                    row.put("reviewed", reviewed);
+                    return row;
+                })
+                .toList();
+        return ResponseEntity.ok(history);
+    }
+
+    @PostMapping("/{callId}/review")
+    @Transactional
+    public ResponseEntity<?> submitReview(
+            @PathVariable UUID callId,
+            @Valid @RequestBody CallReviewRequest request
+    ) {
+        CallSession session = callSessionRepository.findById(callId).orElse(null);
+        if (session == null) {
+            return ResponseEntity.notFound().build();
+        }
+        authenticatedUser.require(session.getCaller().getId());
+        if (session.getStatus() != CallStatus.COMPLETED) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Only completed calls can be reviewed"));
+        }
+        if (callReviewRepository.existsByCallSessionId(callId)) {
+            return ResponseEntity.ok(Map.of("message", "Review already submitted"));
+        }
+
+        CallReview review = callReviewRepository.save(CallReview.builder()
+                .callSession(session)
+                .caller(session.getCaller())
+                .listener(session.getListener())
+                .rating(request.getRating())
+                .feedbackTags(request.getFeedbackTags())
+                .reviewText(request.getReviewText())
+                .build());
+
+        listenerProfileRepository.findByUserId(session.getListener().getId()).ifPresent(profile -> {
+            int existingCount = profile.getTotalReviews() == null ? 0 : profile.getTotalReviews();
+            java.math.BigDecimal existingAvg = profile.getRatingAvg() == null
+                    ? new java.math.BigDecimal("5.00")
+                    : profile.getRatingAvg();
+            java.math.BigDecimal newAvg = existingCount == 0
+                    ? java.math.BigDecimal.valueOf(request.getRating()).setScale(2, java.math.RoundingMode.HALF_UP)
+                    : existingAvg.multiply(java.math.BigDecimal.valueOf(existingCount))
+                            .add(java.math.BigDecimal.valueOf(request.getRating()))
+                            .divide(java.math.BigDecimal.valueOf(existingCount + 1), 2, java.math.RoundingMode.HALF_UP);
+            profile.setTotalReviews(existingCount + 1);
+            profile.setRatingAvg(newAvg);
+            listenerProfileRepository.save(profile);
+        });
+
+        return ResponseEntity.ok(Map.of(
+                "reviewId", review.getId(),
+                "rating", review.getRating()
+        ));
+    }
+
+    @lombok.Data
+    public static class CallReviewRequest {
+        @jakarta.validation.constraints.NotNull
+        @jakarta.validation.constraints.Min(1)
+        @jakarta.validation.constraints.Max(5)
+        private Integer rating;
+        private String feedbackTags;
+        @jakarta.validation.constraints.Size(max = 500)
+        private String reviewText;
     }
 }
