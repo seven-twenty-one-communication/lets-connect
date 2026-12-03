@@ -29,6 +29,112 @@ public class AdminController {
     private final UserRepository userRepository;
     private final UserReportRepository userReportRepository;
     private final com.letsconnect.app.repository.ExpertLeadRepository expertLeadRepository;
+    private final com.letsconnect.app.repository.CallSessionRepository callSessionRepository;
+    private final com.letsconnect.app.repository.PayoutRequestRepository payoutRequestRepository;
+
+    @GetMapping("/overview")
+    @Transactional(readOnly = true)
+    public ResponseEntity<Map<String, Object>> getOverview() {
+        long totalUsers = userRepository.count();
+        var listeners = listenerProfileRepository.findAll();
+        long onlineListeners = listeners.stream().filter(l -> Boolean.TRUE.equals(l.getIsOnline())).count();
+        long pendingKyc = listeners.stream().filter(l -> l.getKycStatus() == KycStatus.PENDING).count();
+        long pendingLeads = expertLeadRepository.findAll().stream()
+                .filter(lead -> "PENDING_REVIEW".equals(lead.getStatus()))
+                .count();
+        long openReports = userReportRepository.findAll().stream()
+                .filter(report -> "OPEN".equals(report.getStatus()))
+                .count();
+        long pendingPayouts = payoutRequestRepository.findAll().stream()
+                .filter(p -> "REQUESTED".equals(p.getStatus()))
+                .count();
+        long totalCalls = callSessionRepository.count();
+
+        return ResponseEntity.ok(Map.of(
+                "totalUsers", totalUsers,
+                "totalListeners", listeners.size(),
+                "onlineListeners", onlineListeners,
+                "pendingKyc", pendingKyc,
+                "pendingLeads", pendingLeads,
+                "openReports", openReports,
+                "pendingPayouts", pendingPayouts,
+                "totalCalls", totalCalls
+        ));
+    }
+
+    @GetMapping("/listeners")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getListeners(
+            @RequestParam(required = false) KycStatus kycStatus
+    ) {
+        List<Map<String, Object>> result = listenerProfileRepository.findAll().stream()
+                .filter(l -> kycStatus == null || l.getKycStatus() == kycStatus)
+                .map(l -> {
+                    Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("userId", l.getUser().getId());
+                    row.put("nickname", l.getUser().getNickname());
+                    row.put("phoneNumber", l.getUser().getPhoneNumber());
+                    row.put("bio", l.getBio() == null ? "" : l.getBio());
+                    row.put("pricePerMinuteCoins", l.getPricePerMinuteCoins());
+                    row.put("kycStatus", l.getKycStatus());
+                    row.put("isOnline", Boolean.TRUE.equals(l.getIsOnline()));
+                    row.put("isOnCall", Boolean.TRUE.equals(l.getIsOnCall()));
+                    row.put("ratingAvg", l.getRatingAvg());
+                    row.put("totalCallsCompleted", l.getTotalCallsCompleted());
+                    return row;
+                })
+                .toList();
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/payouts")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getPayouts() {
+        List<Map<String, Object>> list = payoutRequestRepository.findAll().stream()
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .map(p -> {
+                    Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("id", p.getId());
+                    row.put("listenerId", p.getListener().getId());
+                    row.put("listenerNickname", p.getListener().getNickname());
+                    row.put("coinsRedeemed", p.getCoinsRedeemed());
+                    row.put("grossAmountInr", p.getGrossAmountInr());
+                    row.put("tdsPercentage", p.getTdsPercentage());
+                    row.put("netAmountInr", p.getNetAmountInr());
+                    row.put("upiId", p.getUpiId());
+                    row.put("status", p.getStatus());
+                    row.put("payoutReference", p.getPayoutReference() == null ? "" : p.getPayoutReference());
+                    row.put("createdAt", p.getCreatedAt());
+                    return row;
+                })
+                .toList();
+        return ResponseEntity.ok(list);
+    }
+
+    @PatchMapping("/payouts/{payoutId}/status")
+    @Transactional
+    public ResponseEntity<?> updatePayoutStatus(
+            @PathVariable UUID payoutId,
+            @RequestBody Map<String, String> body
+    ) {
+        var payout = payoutRequestRepository.findById(payoutId).orElse(null);
+        if (payout == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String status = body.get("status");
+        if (status != null && !status.isBlank()) {
+            payout.setStatus(status.toUpperCase());
+        }
+        if (body.containsKey("payoutReference")) {
+            payout.setPayoutReference(body.get("payoutReference"));
+        }
+        if (body.containsKey("rejectionReason")) {
+            payout.setRejectionReason(body.get("rejectionReason"));
+        }
+        payout.setProcessedAt(java.time.ZonedDateTime.now());
+        payoutRequestRepository.save(payout);
+        return ResponseEntity.ok(Map.of("payoutId", payoutId, "status", payout.getStatus()));
+    }
 
     @GetMapping("/leads")
     @Transactional(readOnly = true)
