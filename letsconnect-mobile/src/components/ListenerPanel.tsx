@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -24,6 +23,7 @@ import {
   type ListenerProfile,
 } from '../api/client';
 import CallScreen from './CallScreen';
+import ExpertRegistrationWizard from './ExpertRegistrationWizard';
 import {Colors} from '../theme/colors';
 
 interface ListenerPanelProps {
@@ -64,6 +64,9 @@ export default function ListenerPanel({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [mockStatusOverride, setMockStatusOverride] = useState<
+    'LIVE' | 'NOT_SUBMITTED' | 'PENDING' | 'VERIFIED'
+  >('LIVE');
 
   const refreshProfile = useCallback(async () => {
     const [listener, categoryList] = await Promise.all([
@@ -144,34 +147,6 @@ export default function ListenerPanel({
     };
   }, [activeCall, profile]);
 
-  const handleApply = async () => {
-    const parsedRate = Number(rate);
-    if (selectedCategoryIds.length === 0) {
-      setError('Choose at least one conversation topic.');
-      return;
-    }
-    if (!Number.isInteger(parsedRate) || parsedRate < 1 || parsedRate > 10000) {
-      setError('Enter a whole-number rate between 1 and 10,000 coins per minute.');
-      return;
-    }
-    setIsSubmitting(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await applyAsListener(userId, {
-        bio: bio.trim(),
-        pricePerMinuteCoins: parsedRate,
-        categoryIds: selectedCategoryIds,
-      });
-      await refreshProfile();
-      setNotice('Application submitted. A moderator must approve it before you can go online.');
-    } catch {
-      setError('Unable to submit your application. Check the details and try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleAvailabilityChange = async () => {
     setError(null);
     setNotice(null);
@@ -246,20 +221,51 @@ export default function ListenerPanel({
     );
   }
 
-  const status = profile?.kycStatus ?? 'NOT_SUBMITTED';
+  const liveStatus = profile?.kycStatus ?? 'NOT_SUBMITTED';
+  const status =
+    __DEV__ && mockStatusOverride !== 'LIVE' ? mockStatusOverride : liveStatus;
 
   return (
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled">
-      <Text style={styles.eyebrow}>LISTENER MODE</Text>
+      <Text style={styles.eyebrow}>HOST / LISTENER MODE</Text>
       <Text style={styles.title}>
-        {status === 'VERIFIED' ? 'Your availability' : 'Become a listener'}
+        {status === 'VERIFIED' ? 'Your availability' : 'Become a host'}
       </Text>
       <Text style={styles.subtitle}>
         Share your conversation style, then go online when you are ready to talk.
       </Text>
+
+      {__DEV__ && (
+        <View style={styles.mockBar}>
+          {(
+            [
+              {id: 'LIVE', label: 'Live'},
+              {id: 'NOT_SUBMITTED', label: 'Apply'},
+              {id: 'PENDING', label: 'Pending'},
+              {id: 'VERIFIED', label: 'Verified'},
+            ] as const
+          ).map(item => {
+            const active = mockStatusOverride === item.id;
+            return (
+              <TouchableOpacity
+                key={item.id}
+                onPress={() => setMockStatusOverride(item.id)}
+                style={[styles.mockChip, active && styles.mockChipActive]}>
+                <Text
+                  style={[
+                    styles.mockChipText,
+                    active && styles.mockChipTextActive,
+                  ]}>
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
       {status === 'PENDING' ? (
         <View style={styles.card}>
@@ -336,72 +342,36 @@ export default function ListenerPanel({
           )}
         </>
       ) : (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>
-            {status === 'REJECTED' ? 'Update your application' : 'Tell us about you'}
-          </Text>
-          <Text style={styles.body}>
-            Choose the topics you enjoy and suggest a profile rate. Your application must be reviewed before discovery.
-          </Text>
-          <Text style={styles.fieldLabel}>Conversation topics</Text>
-          <View style={styles.categoryList}>
-            {categories.map(category => {
-              const selected = selectedCategoryIds.includes(category.id);
-              return (
-                <TouchableOpacity
-                  key={category.id}
-                  style={[styles.categoryChip, selected && styles.categoryChipSelected]}
-                  onPress={() =>
-                    setSelectedCategoryIds(current =>
-                      selected
-                        ? current.filter(id => id !== category.id)
-                        : [...current, category.id],
-                    )
-                  }>
-                  <Text
-                    style={[
-                      styles.categoryText,
-                      selected && styles.categoryTextSelected,
-                    ]}>
-                    {category.name}
-                  </Text>
-                </TouchableOpacity>
+        <ExpertRegistrationWizard
+          categories={categories}
+          initialBio={bio}
+          initialRate={rate}
+          initialCategoryIds={selectedCategoryIds}
+          isRejected={status === 'REJECTED'}
+          isSubmitting={isSubmitting}
+          onSubmit={async payload => {
+            setIsSubmitting(true);
+            setError(null);
+            setNotice(null);
+            try {
+              await applyAsListener(userId, payload);
+              await refreshProfile();
+              setNotice(
+                'Application submitted. A moderator must approve it before you can go online.',
               );
-            })}
-          </View>
-          <Text style={styles.fieldLabel}>Short introduction</Text>
-          <TextInput
-            style={[styles.input, styles.bioInput]}
-            value={bio}
-            onChangeText={setBio}
-            placeholder="What kind of conversations do you enjoy?"
-            placeholderTextColor={Colors.textMuted}
-            maxLength={2000}
-            multiline
-            textAlignVertical="top"
-          />
-          <Text style={styles.fieldLabel}>Proposed rate (coins per minute)</Text>
-          <TextInput
-            style={styles.input}
-            value={rate}
-            onChangeText={setRate}
-            keyboardType="number-pad"
-            maxLength={5}
-          />
-          <Text style={styles.disclaimer}>
-            The proposed rate is subject to moderator review and is not active until approved.
-          </Text>
-          <TouchableOpacity
-            style={[styles.primaryButton, isSubmitting && styles.disabled]}
-            disabled={isSubmitting}
-            onPress={handleApply}>
-            {isSubmitting ? (
-              <ActivityIndicator color={Colors.textPrimary} />
-            ) : (
-              <Text style={styles.primaryButtonText}>Submit application</Text>
-            )}
-          </TouchableOpacity>
-        </View>
+            } catch {
+              if (__DEV__ && mockStatusOverride !== 'LIVE') {
+                setMockStatusOverride('PENDING');
+              } else {
+                setError(
+                  'Unable to submit your application. Check the details and try again.',
+                );
+              }
+            } finally {
+              setIsSubmitting(false);
+            }
+          }}
+        />
       )}
       {notice && <Text style={styles.notice}>{notice}</Text>}
       {error && <Text style={styles.error}>{error}</Text>}
@@ -439,7 +409,34 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     marginTop: 8,
-    marginBottom: 18,
+    marginBottom: 14,
+  },
+  mockBar: {
+    flexDirection: 'row',
+    gap: 6,
+    marginBottom: 16,
+    backgroundColor: Colors.surface,
+    padding: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  mockChip: {
+    flex: 1,
+    paddingVertical: 6,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  mockChipActive: {
+    backgroundColor: Colors.primary,
+  },
+  mockChipText: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  mockChipTextActive: {
+    color: Colors.textPrimary,
   },
   card: {
     backgroundColor: Colors.surface,
