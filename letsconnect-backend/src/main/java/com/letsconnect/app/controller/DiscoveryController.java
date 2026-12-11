@@ -6,6 +6,7 @@ import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.PrivacyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ public class DiscoveryController {
     private final CategoryRepository categoryRepository;
     private final UserBlockRepository userBlockRepository;
     private final AuthenticatedUser authenticatedUser;
+    private final PrivacyService privacyService;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -54,32 +56,35 @@ public class DiscoveryController {
                         viewerId,
                         profile.getUser().getId()
                 ))
+                .filter(profile -> privacyService.canViewProfile(profile.getUser(), viewerId))
                 .filter(profile -> language == null || language.isBlank()
                         || profile.getUser().getPreferredLanguages().contains(language.trim()))
-                .filter(profile -> !Boolean.FALSE.equals(profile.getIsOnline()))
-                .map(this::publicProjection)
+                .map(profile -> publicProjection(profile, viewerId))
                 .toList());
     }
 
-    private Map<String, Object> publicProjection(ListenerProfile profile) {
-        return Map.of(
-                "userId", profile.getUser().getId(),
-                "nickname", profile.getUser().getNickname(),
-                "avatarUrl", profile.getUser().getAvatarUrl(),
-                "languages", profile.getUser().getPreferredLanguages(),
-                "bio", profile.getBio() == null ? "" : profile.getBio(),
-                "pricePerMinuteCoins", profile.getPricePerMinuteCoins(),
-                "isOnline", profile.getIsOnline(),
-                "isOnCall", profile.getIsOnCall(),
-                "ratingAvg", profile.getRatingAvg(),
-                "categories", profile.getCategories().stream()
-                        .filter(category -> Boolean.TRUE.equals(category.getIsActive()))
-                        .map(category -> Map.of(
-                                "id", category.getId(),
-                                "name", category.getName(),
-                                "slug", category.getSlug()
-                        ))
-                        .toList()
-        );
+    private Map<String, Object> publicProjection(ListenerProfile profile, UUID viewerId) {
+        boolean canViewPhoto = privacyService.canViewPhoto(profile.getUser(), viewerId);
+        boolean canViewOnline = privacyService.canViewOnlineStatus(profile.getUser(), viewerId);
+        Map<String, Object> response = new java.util.HashMap<>();
+        response.put("userId", profile.getUser().getId());
+        response.put("nickname", profile.getUser().getNickname());
+        response.put("avatarUrl", canViewPhoto ? profile.getUser().getAvatarUrl() : null);
+        response.put("photoHidden", !canViewPhoto);
+        response.put("languages", profile.getUser().getPreferredLanguages());
+        response.put("bio", profile.getBio() == null ? "" : profile.getBio());
+        response.put("pricePerMinuteCoins", profile.getPricePerMinuteCoins());
+        response.put("isOnline", canViewOnline ? profile.getIsOnline() : false);
+        response.put("isOnCall", canViewOnline ? profile.getIsOnCall() : false);
+        response.put("ratingAvg", profile.getRatingAvg());
+        response.put("categories", profile.getCategories().stream()
+                .filter(category -> Boolean.TRUE.equals(category.getIsActive()))
+                .map(category -> Map.of(
+                        "id", category.getId(),
+                        "name", category.getName(),
+                        "slug", category.getSlug()
+                ))
+                .toList());
+        return response;
     }
 }

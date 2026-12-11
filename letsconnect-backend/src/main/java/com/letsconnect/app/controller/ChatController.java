@@ -6,6 +6,8 @@ import com.letsconnect.app.repository.ChatMessageRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.ChatRateLimiter;
+import com.letsconnect.app.service.PrivacyService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.HashMap;
+import java.time.ZonedDateTime;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -36,6 +39,8 @@ public class ChatController {
     private final UserBlockRepository userBlockRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final AuthenticatedUser authenticatedUser;
+    private final PrivacyService privacyService;
+    private final ChatRateLimiter chatRateLimiter;
 
     @GetMapping("/messages")
     public ResponseEntity<List<Map<String, Object>>> getConversation(
@@ -58,13 +63,20 @@ public class ChatController {
 
     @PostMapping("/send")
     public ResponseEntity<?> sendMessage(@Valid @RequestBody SendChatMessageRequest request) {
-        authenticatedUser.require(request.getSenderId());
-        User sender = userRepository.findById(request.getSenderId())
+        UUID senderId = authenticatedUser.currentUserId();
+        if (!senderId.equals(request.getSenderId())) {
+            return ResponseEntity.status(403).body(Map.of("message", "The authenticated user cannot act for another user"));
+        }
+        chatRateLimiter.check(senderId);
+        User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new IllegalArgumentException("Sender not found"));
         User recipient = userRepository.findById(request.getRecipientId())
                 .orElseThrow(() -> new IllegalArgumentException("Recipient not found"));
         if (userBlockRepository.existsBlockBetween(sender.getId(), recipient.getId())) {
             return ResponseEntity.status(403).body(Map.of("message", "Messaging is not allowed"));
+        }
+        if (!privacyService.canSendMessage(sender, recipient)) {
+            return ResponseEntity.status(403).body(Map.of("message", "Recipient has restricted message permissions"));
         }
 
         ChatMessage message = ChatMessage.builder()
@@ -72,20 +84,23 @@ public class ChatController {
                 .recipient(recipient)
                 .messageText(request.getMessageText())
                 .isRead(false)
+                .deliveredAt(ZonedDateTime.now())
                 .build();
 
         chatMessageRepository.save(message);
+        boolean canViewPhoto = privacyService.canViewPhoto(sender, recipient.getId());
 
         // Real-time dispatch via WebSocket
-        messagingTemplate.convertAndSend("/topic/chat/" + recipient.getId(), Map.of(
-                "type", "NEW_CHAT_MESSAGE",
-                "messageId", message.getId(),
-                "senderId", sender.getId(),
-                "senderNickname", sender.getNickname(),
-                "senderAvatar", sender.getAvatarUrl(),
-                "messageText", message.getMessageText(),
-                "timestamp", System.currentTimeMillis()
-        ));
+        Map<String, Object> wsPayload = new HashMap<>();
+        wsPayload.put("type", "NEW_CHAT_MESSAGE");
+        wsPayload.put("messageId", message.getId());
+        wsPayload.put("senderId", sender.getId());
+        wsPayload.put("senderNickname", sender.getNickname());
+        wsPayload.put("senderAvatar", canViewPhoto ? sender.getAvatarUrl() : null);
+        wsPayload.put("photoHidden", !canViewPhoto);
+        wsPayload.put("messageText", message.getMessageText());
+        wsPayload.put("timestamp", System.currentTimeMillis());
+        messagingTemplate.convertAndSend("/topic/chat/" + recipient.getId(), wsPayload);
 
         return ResponseEntity.ok(messageResponse(message));
     }
@@ -97,6 +112,8 @@ public class ChatController {
         response.put("recipientId", message.getRecipient().getId());
         response.put("messageText", message.getMessageText());
         response.put("isRead", message.getIsRead());
+        response.put("deliveredAt", message.getDeliveredAt());
+        response.put("readAt", message.getReadAt());
         response.put("createdAt", message.getCreatedAt());
         return response;
     }

@@ -3,6 +3,7 @@ package com.letsconnect.app.controller;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.entity.Wallet;
 import com.letsconnect.app.model.entity.AppSession;
+import com.letsconnect.app.model.enums.AvatarMode;
 import com.letsconnect.app.model.enums.UserRole;
 import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.UserRepository;
@@ -70,15 +71,19 @@ public class AuthController {
         if (user == null) {
             isNewUser = true;
             int avatarSeed = new java.security.SecureRandom().nextInt(10000);
+            String avatarSeedValue = String.valueOf(avatarSeed);
             String anonymousNickname = "Friend_" + (1000 + new java.security.SecureRandom().nextInt(9000));
 
             user = User.builder()
                     .phoneNumber(phone)
                     .nickname(anonymousNickname)
-                    .avatarUrl("https://api.dicebear.com/7.x/bottts/png?seed=" + avatarSeed)
+                    .avatarUrl("https://api.dicebear.com/7.x/bottts/png?seed=" + avatarSeedValue)
+                    .avatarMode(AvatarMode.GENERATED)
+                    .generatedAvatarSeed(avatarSeedValue)
                     .role(UserRole.USER)
                     .status(UserStatus.ACTIVE)
                     .preferredLanguages(List.of())
+                    .topics(List.of())
                     .build();
             user = userRepository.save(user);
 

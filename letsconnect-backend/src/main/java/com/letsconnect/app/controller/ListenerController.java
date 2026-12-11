@@ -10,6 +10,7 @@ import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.PrivacyService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -37,13 +38,14 @@ public class ListenerController {
     private final CategoryRepository categoryRepository;
     private final AuthenticatedUser authenticatedUser;
     private final CallSessionRepository callSessionRepository;
+    private final PrivacyService privacyService;
 
     @GetMapping("/me")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getMyListenerProfile() {
         UUID userId = authenticatedUser.currentUserId();
         return listenerProfileRepository.findByUserId(userId)
-                .<ResponseEntity<?>>map(profile -> ResponseEntity.ok(listenerResponse(profile)))
+                .<ResponseEntity<?>>map(profile -> ResponseEntity.ok(listenerResponse(profile, userId)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
@@ -61,14 +63,18 @@ public class ListenerController {
         return ResponseEntity.ok(callSessionRepository
                 .findByListenerIdAndStatusOrderByInitiatedAtDesc(userId, CallStatus.RINGING)
                 .stream()
-                .map(call -> Map.<String, Object>of(
-                        "callSessionId", call.getId(),
-                        "callerNickname", call.getCaller().getNickname(),
-                        "callerAvatarUrl", call.getCaller().getAvatarUrl(),
-                        "categoryName", call.getCategory() == null ? "Conversation" : call.getCategory().getName(),
-                        "ratePerMinuteCoins", call.getRatePerMinuteCoins(),
-                        "initiatedAt", call.getInitiatedAt()
-                ))
+                .map(call -> {
+                    boolean canViewPhoto = privacyService.canViewPhoto(call.getCaller(), userId);
+                    Map<String, Object> row = new java.util.LinkedHashMap<>();
+                    row.put("callSessionId", call.getId());
+                    row.put("callerNickname", call.getCaller().getNickname());
+                    row.put("callerAvatarUrl", canViewPhoto ? call.getCaller().getAvatarUrl() : null);
+                    row.put("photoHidden", !canViewPhoto);
+                    row.put("categoryName", call.getCategory() == null ? "Conversation" : call.getCategory().getName());
+                    row.put("ratePerMinuteCoins", call.getRatePerMinuteCoins());
+                    row.put("initiatedAt", call.getInitiatedAt());
+                    return row;
+                })
                 .toList());
     }
 
@@ -78,22 +84,30 @@ public class ListenerController {
             @RequestParam(required = false) Integer categoryId,
             @RequestParam(required = false) Boolean isOnline
     ) {
+        UUID viewerId = authenticatedUser.currentUserId();
         List<ListenerProfile> listeners = listenerProfileRepository.findFilteredListeners(
                 KycStatus.VERIFIED,
                 categoryId,
                 isOnline
         );
-        return ResponseEntity.ok(listeners.stream().map(this::listenerResponse).toList());
+        return ResponseEntity.ok(listeners.stream()
+                .filter(profile -> privacyService.canViewProfile(profile.getUser(), viewerId))
+                .map(profile -> listenerResponse(profile, viewerId))
+                .toList());
     }
 
     @GetMapping("/{userId}")
     @Transactional(readOnly = true)
     public ResponseEntity<?> getListenerByUserId(@PathVariable UUID userId) {
+        UUID viewerId = authenticatedUser.currentUserId();
         ListenerProfile profile = listenerProfileRepository.findByUserId(userId).orElse(null);
         if (profile == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(listenerResponse(profile));
+        if (!privacyService.canViewProfile(profile.getUser(), viewerId)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(listenerResponse(profile, viewerId));
     }
 
     @PostMapping("/apply")
@@ -146,7 +160,7 @@ public class ListenerController {
         profile.setLastSeenAt(ZonedDateTime.now());
         listenerProfileRepository.save(profile);
 
-        return ResponseEntity.ok(listenerResponse(profile));
+        return ResponseEntity.ok(listenerResponse(profile, userId));
     }
 
     /**
@@ -165,7 +179,7 @@ public class ListenerController {
         profile.setVoiceIntroUrl(request.getVoiceIntroUrl());
         listenerProfileRepository.save(profile);
 
-        return ResponseEntity.ok(listenerResponse(profile));
+        return ResponseEntity.ok(listenerResponse(profile, userId));
     }
 
     @Data
@@ -191,18 +205,21 @@ public class ListenerController {
         private List<Integer> categoryIds;
     }
 
-    private Map<String, Object> listenerResponse(ListenerProfile profile) {
+    private Map<String, Object> listenerResponse(ListenerProfile profile, UUID viewerId) {
+        boolean canViewPhoto = privacyService.canViewPhoto(profile.getUser(), viewerId);
+        boolean canViewOnline = privacyService.canViewOnlineStatus(profile.getUser(), viewerId);
         Map<String, Object> response = new java.util.HashMap<>();
         response.put("listenerId", profile.getId());
         response.put("userId", profile.getUser().getId());
         response.put("nickname", profile.getUser().getNickname());
-        response.put("avatarUrl", profile.getUser().getAvatarUrl());
+        response.put("avatarUrl", canViewPhoto ? profile.getUser().getAvatarUrl() : null);
+        response.put("photoHidden", !canViewPhoto);
         response.put("languages", profile.getUser().getPreferredLanguages());
         response.put("bio", profile.getBio());
         response.put("voiceIntroUrl", profile.getVoiceIntroUrl());
         response.put("pricePerMinuteCoins", profile.getPricePerMinuteCoins());
-        response.put("isOnline", profile.getIsOnline());
-        response.put("isOnCall", profile.getIsOnCall());
+        response.put("isOnline", canViewOnline ? profile.getIsOnline() : false);
+        response.put("isOnCall", canViewOnline ? profile.getIsOnCall() : false);
         response.put("ratingAvg", profile.getRatingAvg());
         response.put("totalReviews", profile.getTotalReviews());
         response.put("totalCallsCompleted", profile.getTotalCallsCompleted());

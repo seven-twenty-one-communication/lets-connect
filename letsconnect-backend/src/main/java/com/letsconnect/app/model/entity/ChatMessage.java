@@ -36,6 +36,13 @@ public class ChatMessage {
     private Boolean isRead = false;
 
     @CreationTimestamp
+    @Column(name = "delivered_at", updatable = false)
+    private ZonedDateTime deliveredAt;
+
+    @Column(name = "read_at")
+    private ZonedDateTime readAt;
+
+    @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private ZonedDateTime createdAt;
 }

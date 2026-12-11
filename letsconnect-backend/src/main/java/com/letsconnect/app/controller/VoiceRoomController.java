@@ -11,6 +11,7 @@ import com.letsconnect.app.repository.VoiceRoomParticipantRepository;
 import com.letsconnect.app.repository.VoiceRoomRepository;
 import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.PrivacyService;
 import com.letsconnect.app.service.VoiceProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -42,12 +43,15 @@ public class VoiceRoomController {
     private final SimpMessagingTemplate messagingTemplate;
     private final AuthenticatedUser authenticatedUser;
     private final VoiceProvider voiceProvider;
+    private final PrivacyService privacyService;
 
     @GetMapping
     @Transactional(readOnly = true)
     public ResponseEntity<List<Map<String, Object>>> getRooms() {
+        UUID viewerId = authenticatedUser.currentUserId();
         return ResponseEntity.ok(roomRepository.findByActiveTrueOrderByCreatedAtDesc().stream()
-                .map(this::roomResponse)
+                .filter(room -> privacyService.canViewProfile(room.getHost(), viewerId))
+                .map(room -> roomResponse(room, viewerId))
                 .toList());
     }
 
@@ -78,7 +82,7 @@ public class VoiceRoomController {
                 .maxParticipants(request.getMaxParticipants())
                 .build());
         participantRepository.save(VoiceRoomParticipant.builder().room(room).user(host).build());
-        return ResponseEntity.ok(roomResponse(room));
+        return ResponseEntity.ok(roomResponse(room, request.getHostId()));
     }
 
     @PostMapping("/{roomId}/join")
@@ -105,7 +109,7 @@ public class VoiceRoomController {
         VoiceRoomParticipant participant = participantRepository.findByRoomIdAndUserId(roomId, user.getId())
                 .orElse(null);
         if (participant != null && Boolean.TRUE.equals(participant.getActive())) {
-            Map<String, Object> response = roomResponse(room);
+            Map<String, Object> response = roomResponse(room, request.getUserId());
             addVoiceCredentials(response, room, user);
             return ResponseEntity.ok(response);
         }
@@ -125,7 +129,7 @@ public class VoiceRoomController {
                 "nickname", user.getNickname(),
                 "activeParticipantCount", activeParticipants.size() + 1
         ));
-        Map<String, Object> response = roomResponse(room);
+        Map<String, Object> response = roomResponse(room, request.getUserId());
         addVoiceCredentials(response, room, user);
         return ResponseEntity.ok(response);
     }
@@ -182,19 +186,25 @@ public class VoiceRoomController {
         if (!roomRepository.existsById(roomId)) {
             return ResponseEntity.notFound().build();
         }
+        UUID viewerId = authenticatedUser.currentUserId();
         List<Map<String, Object>> participants = participantRepository
                 .findByRoomIdAndActiveTrueOrderByJoinedAtAsc(roomId).stream()
-                .map(participant -> Map.<String, Object>of(
-                        "userId", participant.getUser().getId(),
-                        "nickname", participant.getUser().getNickname(),
-                        "avatarUrl", participant.getUser().getAvatarUrl(),
-                        "joinedAt", participant.getJoinedAt()
-                ))
+                .map(participant -> {
+                    boolean canViewPhoto = privacyService.canViewPhoto(participant.getUser(), viewerId);
+                    return Map.<String, Object>of(
+                            "userId", participant.getUser().getId(),
+                            "nickname", participant.getUser().getNickname(),
+                            "avatarUrl", canViewPhoto ? participant.getUser().getAvatarUrl() : null,
+                            "photoHidden", !canViewPhoto,
+                            "joinedAt", participant.getJoinedAt()
+                    );
+                })
                 .toList();
         return ResponseEntity.ok(participants);
     }
 
-    private Map<String, Object> roomResponse(VoiceRoom room) {
+    private Map<String, Object> roomResponse(VoiceRoom room, UUID viewerId) {
+        boolean canViewHostPhoto = privacyService.canViewPhoto(room.getHost(), viewerId);
         Map<String, Object> response = new HashMap<>();
         response.put("id", room.getId());
         response.put("title", room.getTitle());
@@ -203,6 +213,8 @@ public class VoiceRoomController {
         response.put("language", room.getLanguage());
         response.put("hostId", room.getHost().getId());
         response.put("hostNickname", room.getHost().getNickname());
+        response.put("hostAvatarUrl", canViewHostPhoto ? room.getHost().getAvatarUrl() : null);
+        response.put("hostPhotoHidden", !canViewHostPhoto);
         response.put("categoryId", room.getCategory() == null ? null : room.getCategory().getId());
         response.put("maxParticipants", room.getMaxParticipants());
         response.put("activeParticipantCount", participantRepository.countByRoomIdAndActiveTrue(room.getId()));

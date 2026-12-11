@@ -18,6 +18,7 @@ import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
 import com.letsconnect.app.service.CallSignalingService;
 import com.letsconnect.app.service.CallBillingProcessor;
+import com.letsconnect.app.service.PrivacyService;
 import com.letsconnect.app.service.VoiceProvider;
 import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.WalletService;
@@ -49,6 +50,7 @@ public class CallController {
     private final CallBillingProcessor billingProcessor;
     private final WalletService walletService;
     private final AuthenticatedUser authenticatedUser;
+    private final PrivacyService privacyService;
 
     @GetMapping("/{callId}")
     @Transactional(readOnly = true)
@@ -162,7 +164,7 @@ public class CallController {
                 listenerProfile.getUser().getId(),
                 session,
                 caller.getNickname(),
-                caller.getAvatarUrl(),
+                privacyService.canViewPhoto(caller, listenerProfile.getUser().getId()) ? caller.getAvatarUrl() : null,
                 category != null ? category.getName() : "Casual Chit-Chat"
         );
 
@@ -301,7 +303,9 @@ public class CallController {
                     row.put("role", isCaller ? "CALLER" : "LISTENER");
                     row.put("peerUserId", peer.getId());
                     row.put("peerNickname", peer.getNickname());
-                    row.put("peerAvatarUrl", peer.getAvatarUrl());
+                    boolean canViewPhoto = privacyService.canViewPhoto(peer, userId);
+                    row.put("peerAvatarUrl", canViewPhoto ? peer.getAvatarUrl() : null);
+                    row.put("photoHidden", !canViewPhoto);
                     row.put("status", session.getStatus());
                     row.put("ratePerMinuteCoins", session.getRatePerMinuteCoins());
                     row.put("durationSeconds", session.getDurationSeconds() == null ? 0 : session.getDurationSeconds());

@@ -13,6 +13,7 @@ import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.AuthenticatedUser;
 import com.letsconnect.app.service.CallBillingProcessor;
 import com.letsconnect.app.service.CallSignalingService;
+import com.letsconnect.app.service.PrivacyService;
 import com.letsconnect.app.service.VoiceProvider;
 import com.letsconnect.app.service.WalletService;
 import org.junit.jupiter.api.BeforeEach;
@@ -59,7 +60,8 @@ class CallControllerTest {
                 signalingService,
                 billingProcessor,
                 mock(WalletService.class),
-                authenticatedUser
+                authenticatedUser,
+                mock(PrivacyService.class)
         );
 
         callId = UUID.randomUUID();

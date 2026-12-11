@@ -28,16 +28,15 @@ public class CallSignalingService {
             String categoryName
     ) {
         String destination = "/topic/listener/" + listenerUserId;
-        Map<String, Object> payload = Map.of(
-                "type", "INCOMING_CALL",
-                "callSessionId", session.getId(),
-                "channelName", session.getChannelName(),
-                "callerNickname", callerNickname,
-                "callerAvatar", callerAvatar,
-                "categoryName", categoryName != null ? categoryName : "Casual Chit-Chat",
-                "ratePerMinuteCoins", session.getRatePerMinuteCoins(),
-                "timestamp", System.currentTimeMillis()
-        );
+        Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("type", "INCOMING_CALL");
+        payload.put("callSessionId", session.getId());
+        payload.put("channelName", session.getChannelName());
+        payload.put("callerNickname", callerNickname);
+        payload.put("callerAvatar", callerAvatar);
+        payload.put("categoryName", categoryName != null ? categoryName : "Casual Chit-Chat");
+        payload.put("ratePerMinuteCoins", session.getRatePerMinuteCoins());
+        payload.put("timestamp", System.currentTimeMillis());
 
         log.info("Dispatching INCOMING_CALL to listener {}", listenerUserId);
         messagingTemplate.convertAndSend(destination, payload);

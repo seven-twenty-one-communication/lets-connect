@@ -34,4 +34,12 @@ public interface CallSessionRepository extends JpaRepository<CallSession, UUID> 
               AND (c.caller.id = :userId OR c.listener.id = :userId)
             """)
     boolean existsParticipant(@Param("callId") UUID callId, @Param("userId") UUID userId);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(c) > 0 THEN true ELSE false END
+            FROM CallSession c
+            WHERE (c.caller.id = :userA AND c.listener.id = :userB)
+               OR (c.caller.id = :userB AND c.listener.id = :userA)
+            """)
+    boolean existsInteractionBetween(@Param("userA") UUID userA, @Param("userB") UUID userB);
 }
