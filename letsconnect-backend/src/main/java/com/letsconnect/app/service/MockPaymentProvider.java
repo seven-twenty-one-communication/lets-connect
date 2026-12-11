@@ -1,10 +1,14 @@
 package com.letsconnect.app.service;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.Optional;
 
+@Slf4j
 public class MockPaymentProvider implements PaymentProvider {
     @Override
     public ProviderOrder createOrder(long amountMinor, String currency, String receipt) {
+        log.info("DUMMY PROVIDER payment order receipt={}", receipt);
         return new ProviderOrder("mock_" + receipt, amountMinor, currency, "created");
     }
 
@@ -20,6 +24,7 @@ public class MockPaymentProvider implements PaymentProvider {
 
     @Override
     public ProviderPayment fetchPayment(String paymentId, String expectedOrderId, long expectedAmountMinor) {
+        log.info("DUMMY PROVIDER payment fetch paymentId={}", paymentId);
         return new ProviderPayment(paymentId, expectedOrderId, expectedAmountMinor, "INR", "captured");
     }
 

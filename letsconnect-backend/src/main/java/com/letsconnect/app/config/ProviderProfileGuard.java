@@ -27,5 +27,21 @@ public class ProviderProfileGuard implements ApplicationRunner {
         if (hasProduction && hasNonProduction) {
             throw new IllegalStateException("Production and local/test profiles cannot be active together");
         }
+        if (hasProduction) {
+            rejectIfDummy("otp.provider", Set.of("dummy"));
+            rejectIfDummy("payment.provider", Set.of("mock", "dummy"));
+            rejectIfDummy("notification.provider", Set.of("mock", "dummy", "disabled"));
+            rejectIfDummy("voice.provider", Set.of("mock", "dummy"));
+            rejectIfDummy("callin.providers.storage", Set.of("dummy", "mock"));
+        }
+    }
+
+    private void rejectIfDummy(String propertyName, Set<String> disallowedValues) {
+        String value = environment.getProperty(propertyName, "").trim().toLowerCase();
+        if (disallowedValues.contains(value)) {
+            throw new IllegalStateException(
+                    "Dummy provider '" + value + "' is not allowed in production profile for " + propertyName
+            );
+        }
     }
 }

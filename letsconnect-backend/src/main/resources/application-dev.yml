@@ -45,3 +45,7 @@ otp:
 
 payment:
   provider: mock
+
+callin:
+  providers:
+    storage: dummy

@@ -26,3 +26,7 @@ integrations:
   mock:
     voice: false
     play-billing: false
+
+callin:
+  providers:
+    storage: ${CALLIN_PROVIDER_STORAGE:s3}

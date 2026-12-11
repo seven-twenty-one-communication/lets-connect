@@ -13,13 +13,13 @@ import java.io.IOException;
 import java.util.Map;
 
 @RestController
-@RequestMapping({"/api/payments/webhooks", "/api/v1/payments/webhooks"})
+@RequestMapping({"/api/payments/webhooks", "/api/v1/payments/webhooks", "/api/webhooks/payments"})
 @RequiredArgsConstructor
 public class RazorpayWebhookController {
     private final PaymentProvider paymentProvider;
     private final PaymentService paymentService;
 
-    @PostMapping(value = "/razorpay", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = {"", "/razorpay"}, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> receive(
             @RequestHeader("x-razorpay-event-id") String eventId,
             @RequestHeader("x-razorpay-signature") String signature,

@@ -132,6 +132,20 @@ integrations:
     voice: false
     play-billing: false
 
+callin:
+  providers:
+    storage: ${CALLIN_PROVIDER_STORAGE:dummy}
+
+storage:
+  dummy:
+    root-path: ${DUMMY_STORAGE_ROOT:build/dummy-storage}
+    public-base-url: ${DUMMY_STORAGE_PUBLIC_BASE_URL:http://localhost:8080/dev-storage}
+
+chat:
+  rate-limit:
+    messages-per-window: ${CHAT_RATE_LIMIT_MESSAGES:20}
+    window-seconds: ${CHAT_RATE_LIMIT_WINDOW_SECONDS:60}
+
 # Platform Commission
 platform:
   commission-percentage: 40.0 # 40% platform cut, 60% listener earning

@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping({"/api/payments", "/api/v1/payments"})
+@RequestMapping({"/api/payments", "/api/v1/payments", "/api/v1/wallet"})
 @RequiredArgsConstructor
 @Validated
 public class PaymentController {

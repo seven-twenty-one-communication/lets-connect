@@ -46,6 +46,7 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .requestMatchers(HttpMethod.POST,
+                        "/api/webhooks/payments",
                         "/api/payments/webhooks/razorpay",
                         "/api/v1/payments/webhooks/razorpay").permitAll()
                 .requestMatchers("/api/auth/**", "/api/v1/auth/**").permitAll()

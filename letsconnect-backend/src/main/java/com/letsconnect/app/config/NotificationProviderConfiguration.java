@@ -4,6 +4,7 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.letsconnect.app.service.DummyNotificationProvider;
 import com.letsconnect.app.service.FirebaseNotificationProvider;
 import com.letsconnect.app.service.NotificationProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +46,7 @@ public class NotificationProviderConfiguration {
     @Profile({"local", "dev", "test"})
     @ConditionalOnProperty(name = "notification.provider", havingValue = "mock")
     NotificationProvider mockNotificationProvider() {
-        return (deviceToken, title, body, data) -> new NotificationProvider.SendResult("mock", false);
+        return new DummyNotificationProvider();
     }
 
     @Bean

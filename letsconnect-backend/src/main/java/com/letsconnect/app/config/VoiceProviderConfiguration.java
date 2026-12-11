@@ -3,6 +3,7 @@ package com.letsconnect.app.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.letsconnect.app.service.AgoraAccessToken2Service;
 import com.letsconnect.app.service.AgoraVoiceProvider;
+import com.letsconnect.app.service.DummyVoiceProvider;
 import com.letsconnect.app.service.VoiceProvider;
 import com.letsconnect.app.service.ZegoVoiceProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,11 +36,6 @@ public class VoiceProviderConfiguration {
     VoiceProvider mockVoiceProvider(
             @Value("${zego.app-id:dev-mock-app-id}") String appId
     ) {
-        return (channelName, participantId) ->
-                new com.letsconnect.app.dto.VoiceCredentials(
-                        "mock", appId, participantId.toString(),
-                        "MOCK_VOICE_" + java.util.UUID.randomUUID(),
-                        java.time.Instant.now().plusSeconds(300)
-                );
+        return new DummyVoiceProvider(appId);
     }
 }

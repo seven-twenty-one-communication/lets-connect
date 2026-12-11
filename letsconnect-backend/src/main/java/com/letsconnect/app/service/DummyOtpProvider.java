@@ -1,7 +1,10 @@
 package com.letsconnect.app.service;
 
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.Set;
 
+@Slf4j
 public class DummyOtpProvider implements OtpProvider {
     private final Set<String> allowedPhoneNumbers;
     private final String otp;
@@ -16,6 +19,7 @@ public class DummyOtpProvider implements OtpProvider {
 
     @Override
     public void deliver(String phoneNumber, String otp) {
+        log.info("DUMMY PROVIDER otp delivery phoneNumber={}", phoneNumber);
     }
 
     @Override
