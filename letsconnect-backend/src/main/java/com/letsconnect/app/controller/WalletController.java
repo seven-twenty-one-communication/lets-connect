@@ -6,11 +6,14 @@ import com.letsconnect.app.repository.CoinTransactionRepository;
 import com.letsconnect.app.service.GooglePlayBillingService;
 import com.letsconnect.app.service.AuthenticatedUser;
 import com.letsconnect.app.service.WalletService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -54,30 +57,37 @@ public class WalletController {
         return ResponseEntity.ok(coinPackageRepository.findByIsActiveTrueOrderByCoinAmountAsc().stream()
                 .map(pack -> Map.<String, Object>of(
                         "id", pack.getId(),
-                        "productId", pack.getPlayProductId(),
+                        "playProductId", pack.getPlayProductId(),
                         "coinAmount", pack.getCoinAmount(),
                         "bonusCoins", pack.getBonusCoins(),
                         "priceInInr", pack.getPriceInInr(),
-                        "title", pack.getDisplayTitle()
+                        "displayTitle", pack.getDisplayTitle()
                 ))
                 .toList());
     }
 
     @GetMapping("/{userId}/transactions")
-    public ResponseEntity<List<Map<String, Object>>> getTransactions(@PathVariable UUID userId) {
+    public ResponseEntity<List<Map<String, Object>>> getTransactions(
+            @PathVariable UUID userId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size
+    ) {
         authenticatedUser.require(userId);
         List<Map<String, Object>> transactions = coinTransactionRepository
-                .findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .findByUserIdOrderByCreatedAtDescIdDesc(userId, PageRequest.of(page, size)).stream()
                 .map(this::transactionResponse)
                 .toList();
         return ResponseEntity.ok(transactions);
     }
 
     @GetMapping("/transactions")
-    public ResponseEntity<List<Map<String, Object>>> getMyTransactions() {
+    public ResponseEntity<List<Map<String, Object>>> getMyTransactions(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size
+    ) {
         UUID userId = authenticatedUser.currentUserId();
         List<Map<String, Object>> transactions = coinTransactionRepository
-                .findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .findByUserIdOrderByCreatedAtDescIdDesc(userId, PageRequest.of(page, size)).stream()
                 .map(this::transactionResponse)
                 .toList();
         return ResponseEntity.ok(transactions);
@@ -116,7 +126,7 @@ public class WalletController {
                 "id", transaction.getId(),
                 "amount", transaction.getAmount(),
                 "balanceAfter", transaction.getBalanceAfter(),
-                "type", transaction.getTransactionType(),
+                "transactionType", transaction.getTransactionType(),
                 "referenceId", transaction.getReferenceId() == null ? "" : transaction.getReferenceId(),
                 "description", transaction.getDescription() == null ? "" : transaction.getDescription(),
                 "createdAt", transaction.getCreatedAt()

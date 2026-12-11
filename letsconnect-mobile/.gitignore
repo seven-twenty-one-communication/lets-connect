@@ -10,6 +10,7 @@ npm-debug.*
 *.orig.*
 .env
 .env.local
+android/local.properties
 .DS_Store
 .idea/
 .vscode/

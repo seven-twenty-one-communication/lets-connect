@@ -318,14 +318,14 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   errorBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    backgroundColor: Colors.errorContainer,
     borderWidth: 1,
     borderColor: Colors.busy,
     borderRadius: 10,
     padding: 10,
   },
   errorText: {
-    color: '#FCA5A5',
+    color: Colors.onErrorContainer,
     fontSize: 12,
   },
   fieldLabel: {
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   },
   rateChipActive: {
     borderColor: Colors.coins,
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    backgroundColor: Colors.accentContainer,
   },
   rateChipText: {
     color: Colors.textSecondary,

@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login (Midnight Neon) — CallIn</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: '#120C24',
+            nightCard: '#1E1538',
+            nightElevated: '#2A1E4D',
+            hotPink: '#E11D74',
+            cyanGlow: '#00D4FF',
+            amberNeon: '#FACC15',
+            mintLive: '#10B981',
+            textLight: '#F8F5FF',
+            textMuted: '#C4B5FD',
+            gradPink: '#D91670',
+            gradViolet: '#7C3AED',
+            gradBlue: '#0284C7'
+          },
+          fontFamily: {
+            display: ['"Outfit"', 'sans-serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      overflow: hidden;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-night text-textLight font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-night px-5 py-8 flex flex-col justify-between gap-8" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand & Live Community Signal -->
+    <header class="flex flex-col items-center text-center gap-3 pt-4">
+      <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-gradPink via-gradViolet to-gradBlue p-0.5 shadow-lg">
+        <div class="w-full h-full rounded-full bg-night flex items-center justify-center">
+          <span class="material-symbols-outlined text-[32px] text-cyanGlow" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-1">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-nightElevated border border-white/10 px-3 py-1 text-[12px] font-semibold text-cyanGlow">
+          <span class="w-2 h-2 rounded-full bg-mintLive"></span>
+          128 friends talking right now
+        </span>
+        <h1 class="font-display text-[30px] font-extrabold text-white tracking-tight mt-2">CallIn</h1>
+        <p class="text-[14px] text-textMuted max-w-[280px]">Voice-first friendships without showing your face. Talk freely, 24/7.</p>
+      </div>
+    </header>
+
+    <!-- Centered Login Card -->
+    <main class="w-full">
+      <section class="rounded-3xl bg-nightCard border border-white/10 p-6 shadow-xl flex flex-col gap-5">
+        <div>
+          <h2 class="font-display text-[20px] font-bold text-white">Sign in with phone</h2>
+          <p class="text-[13px] text-textMuted mt-0.5">We use your number only for verification.</p>
+        </div>
+
+        <!-- Phone Number Input Step -->
+        <form id="phone-form" class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="phone-input" class="text-[12px] font-semibold text-textMuted">Mobile number</label>
+            <div class="flex items-center gap-2">
+              <div class="rounded-2xl bg-nightElevated border border-white/15 px-3.5 py-3 text-[14px] font-mono font-semibold text-white shrink-0">
+                +91
+              </div>
+              <input id="phone-input" type="tel" inputmode="numeric" maxlength="10" placeholder="98765 43210" class="w-full rounded-2xl bg-nightElevated border border-white/15 px-4 py-3 text-[15px] font-mono text-white placeholder:text-textMuted/60 focus:outline-none focus:ring-2 focus:ring-cyanGlow focus:border-cyanGlow tabular-nums">
+            </div>
+          </div>
+
+          <!-- Primary Gradient CTA -->
+          <button id="send-otp-btn" type="submit" class="w-full rounded-full bg-hotPink bg-gradient-to-r from-gradPink via-gradViolet to-gradBlue text-white py-3.5 px-6 text-[15px] font-bold shadow-lg hover:opacity-95 active:scale-[0.99] transition-transform inline-flex items-center justify-center gap-2">
+            <span>Send OTP</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+
+        <!-- Interactive OTP Verification Preview (Hidden until Send OTP) -->
+        <div id="otp-box" class="hidden rounded-2xl bg-nightElevated border border-cyanGlow/40 p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[13px] font-semibold text-cyanGlow">Enter 4-digit OTP</span>
+            <span id="otp-phone-label" class="text-[12px] font-mono text-textMuted"></span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <input type="text" maxlength="1" value="4" aria-label="OTP digit 1" class="text-center rounded-xl bg-night border border-white/20 py-2.5 font-mono text-[16px] font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyanGlow">
+            <input type="text" maxlength="1" value="8" aria-label="OTP digit 2" class="text-center rounded-xl bg-night border border-white/20 py-2.5 font-mono text-[16px] font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyanGlow">
+            <input type="text" maxlength="1" value="2" aria-label="OTP digit 3" class="text-center rounded-xl bg-night border border-white/20 py-2.5 font-mono text-[16px] font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyanGlow">
+            <input type="text" maxlength="1" value="9" aria-label="OTP digit 4" class="text-center rounded-xl bg-night border border-white/20 py-2.5 font-mono text-[16px] font-bold text-white focus:outline-none focus:ring-2 focus:ring-cyanGlow">
+          </div>
+          <button type="button" class="w-full rounded-full bg-mintLive text-night py-2.5 text-[14px] font-bold">
+            Verify &amp; Enter
+          </button>
+        </div>
+
+        <!-- Privacy Note -->
+        <div class="flex items-center gap-2 rounded-2xl bg-nightElevated/80 px-3.5 py-2.5 border border-white/5">
+          <span class="material-symbols-outlined text-[18px] text-amberNeon shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+          <p class="text-[12px] text-textMuted">Your number is never shared. You connect using an avatar.</p>
+        </div>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-3">
+          <div class="h-px flex-1 bg-white/10"></div>
+          <span class="text-[12px] font-medium text-textMuted">or</span>
+          <div class="h-px flex-1 bg-white/10"></div>
+        </div>
+
+        <!-- Google Sign-In Button -->
+        <button type="button" class="w-full rounded-full bg-nightElevated hover:bg-white/10 border border-white/15 text-white py-3 px-5 text-[14px] font-semibold inline-flex items-center justify-center gap-2.5 transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-cyanGlow" aria-hidden="true">account_circle</span>
+          <span>Continue with Google</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Footer Trust & Terms -->
+    <footer class="text-center flex flex-col items-center gap-1 pb-2">
+      <p class="text-[12px] text-textMuted">18+ verified community • 24/7 safety moderation</p>
+      <p class="text-[12px] text-textMuted">By continuing, you agree to our <a href="#terms" class="text-cyanGlow underline">Terms</a> &amp; <a href="#privacy" class="text-cyanGlow underline">Privacy Policy</a></p>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('phone-form');
+      const input = document.getElementById('phone-input');
+      const otpBox = document.getElementById('otp-box');
+      const otpLabel = document.getElementById('otp-phone-label');
+
+      if (form) {
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const num = (input && input.value.trim()) ? input.value.trim() : '98765 43210';
+          if (otpLabel) otpLabel.textContent = '+91 ' + num;
+          if (otpBox) otpBox.classList.remove('hidden');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -56,26 +56,31 @@ export async function getRefreshToken(): Promise<string | null> {
   return credentials ? credentials.password : null;
 }
 
-export async function refreshSession(): Promise<AuthSession> {
+export async function refreshSession(): Promise<AuthTokenPair> {
   const refreshToken = await getRefreshToken();
   if (!refreshToken) {
     throw new Error('No refresh session');
   }
-  const response = await apiClient.post<{
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: string;
-  }>('/auth/sessions/refresh', {refreshToken});
+  const response = await axios.post<AuthTokenPair>(
+    '/auth/sessions/refresh',
+    {refreshToken},
+    {
+      baseURL: API_BASE_URL,
+      timeout: 10000,
+      headers: {'Content-Type': 'application/json'},
+    },
+  );
   await saveAccessToken(response.data.accessToken);
   await Keychain.setGenericPassword('letsconnect', response.data.refreshToken, {
     service: REFRESH_TOKEN_SERVICE,
   });
-  return {
-    ...response.data,
-    user: {id: '', nickname: '', avatarUrl: '', profileState: 'ACTIVE'},
-    isNewUser: false,
-    coinBalance: 0,
-  };
+  return response.data;
+}
+
+export interface AuthTokenPair {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt: string;
 }
 
 export interface AuthUser {
@@ -85,10 +90,7 @@ export interface AuthUser {
   profileState: 'INCOMPLETE' | 'ACTIVE';
 }
 
-export interface AuthSession {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: string;
+export interface AuthSession extends AuthTokenPair {
   user: AuthUser;
   isNewUser: boolean;
   coinBalance: number;
@@ -171,6 +173,48 @@ export type CallState =
 export async function getMe(): Promise<MeProfile> {
   const response = await apiClient.get<MeProfile>('/me');
   return response.data;
+}
+
+export async function restoreSession(): Promise<boolean> {
+  const accessToken = await getAccessToken();
+  const refreshToken = await getRefreshToken();
+  if (!accessToken && !refreshToken) {
+    return false;
+  }
+
+  if (accessToken) {
+    try {
+      await getMe();
+      return true;
+    } catch (error) {
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 403) {
+        await clearAccessToken();
+        return false;
+      }
+      if (status !== 401) {
+        throw error;
+      }
+    }
+  }
+
+  if (!refreshToken) {
+    await clearAccessToken();
+    return false;
+  }
+
+  try {
+    await refreshSession();
+    await getMe();
+    return true;
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    if (status === 401 || status === 403) {
+      await clearAccessToken();
+      return false;
+    }
+    throw error;
+  }
 }
 
 export async function updateMyProfile(

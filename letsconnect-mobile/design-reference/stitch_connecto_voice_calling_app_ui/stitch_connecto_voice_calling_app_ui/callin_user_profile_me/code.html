@@ -1,0 +1,254 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CallIn — User Profile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#E11D74',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D91670',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#00D4FF',
+        'on-secondary': '#120C24',
+        'secondary-container': '#0E3A53',
+        'on-secondary-container': '#BAE6FD',
+        'tertiary': '#7C3AED',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#2E1065',
+        'on-tertiary-container': '#DDD6FE',
+        'accent': '#FACC15',
+        'on-accent': '#120C24',
+        'accent-container': '#422006',
+        'on-accent-container': '#FEF08A',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#064E3B',
+        'on-success-container': '#6EE7B7',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'error-container': '#4C0519',
+        'on-error-container': '#FFE4E6',
+        'background': '#120C24',
+        'on-background': '#F8F5FF',
+        'surface': '#120C24',
+        'surface-container-lowest': '#0D081A',
+        'surface-container-low': '#1E1538',
+        'surface-container': '#1E1538',
+        'surface-container-high': '#2A1E4D',
+        'on-surface': '#F8F5FF',
+        'on-surface-variant': '#C4B5FD',
+        'outline': '#8B7AB8',
+        'outline-variant': '#36285E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-20 bg-surface px-lg py-md border-b border-outline-variant/60 flex items-center justify-between">
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">My Profile</h1>
+      <button type="button" aria-label="Settings and Safety" class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface border border-outline-variant/60 inline-flex items-center justify-center">
+        <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">settings</span>
+      </button>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-lg px-lg pt-lg pb-28">
+
+      <!-- User Identity Card -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex items-center justify-between gap-md">
+        <div class="flex items-center gap-md min-w-0">
+          <div class="relative w-16 h-16 rounded-full p-xs bg-gradient-to-tr from-primary via-tertiary to-secondary shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrApMG4j_2qP9bdOh151ghDYmDCGdZqoFFov7PbZjA41ekgdzNSj0-uTaJBjM76u1rOLvqP4Pr0CAlLR69Ags45D7HUL5TXe4q8RP1MzXdzBZnr4LRsvxkGb4QSY1QAQUd7BaecM2UfHKLS40DLZQtS0I96oF9Kk3bYubIj4ah0boBsINX06zvVN-hijVk_Yd3g58T2f35Z_SJg72Ntwzkw4YIjH7vXNy3X3oQEnyUmIsYrRQe04" alt="Aarohi Patel" class="w-full h-full object-cover rounded-full border-2 border-surface">
+            <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface" aria-label="Online"></span>
+          </div>
+          <div class="min-w-0">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Aarohi Patel</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Mumbai • Hindi, English</p>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-secondary mt-xs inline-block">Member since 2026</span>
+          </div>
+        </div>
+
+        <button type="button" class="rounded-full bg-surface-container-high border border-outline-variant px-md py-xs shrink-0 hover:opacity-90">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Edit</span>
+        </button>
+      </section>
+
+      <!-- INR Wallet Summary Card -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[20px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">My Wallet</span>
+          </div>
+          <button type="button" class="text-secondary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">History</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-md">
+          <div>
+            <span data-design-text-token="headline-lg" class="font-mono text-headline-lg text-on-surface tabular-nums">₹250.00</span>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Available for voice calls</p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-xs rounded-full bg-accent text-on-accent px-lg py-sm shadow-sm hover:opacity-90">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Recharge</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Become a Host CTA Card -->
+      <section class="rounded-lg bg-primary bg-gradient-to-r from-primary via-tertiary to-secondary-container p-lg border border-outline-variant/40 flex items-center justify-between gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Share your voice</span>
+          <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-primary">Become a CallIn Host</h3>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary">Set your own per-minute rate after admin approval.</p>
+        </div>
+        <button type="button" class="rounded-full bg-surface-container-lowest text-on-surface px-md py-sm shrink-0">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Apply</span>
+        </button>
+      </section>
+
+      <!-- Account & Activity Menu -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant/60 divide-y divide-outline-variant/40">
+        <button type="button" class="w-full px-lg py-md flex items-center justify-between text-left hover:bg-surface-container-high/50">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">history</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Recent Calls</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full px-lg py-md flex items-center justify-between text-left hover:bg-surface-container-high/50">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-accent" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Transaction History</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full px-lg py-md flex items-center justify-between text-left hover:bg-surface-container-high/50">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-success" aria-hidden="true">verified_user</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Settings &amp; Safety</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+
+        <button type="button" class="w-full px-lg py-md flex items-center justify-between text-left hover:bg-surface-container-high/50">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">help</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Help &amp; Support</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation (Me Active in Cyan) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[390px] bg-surface-container border-t border-outline-variant/60 px-md pt-sm pb-lg grid grid-cols-4 items-center">
+      <a href="#explore" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">explore</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Explore</span>
+      </a>
+
+      <a href="#rooms" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">podcasts</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Rooms</span>
+      </a>
+
+      <a href="#chats" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat_bubble</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Chats</span>
+      </a>
+
+      <a href="#me" class="flex flex-col items-center gap-xs text-secondary" aria-current="page">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full bg-secondary-container text-secondary">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Me</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

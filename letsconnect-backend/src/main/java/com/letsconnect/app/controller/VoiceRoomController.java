@@ -9,8 +9,9 @@ import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.repository.VoiceRoomParticipantRepository;
 import com.letsconnect.app.repository.VoiceRoomRepository;
-import com.letsconnect.app.service.AgoraAccessToken2Service;
+import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.VoiceProvider;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -40,7 +41,7 @@ public class VoiceRoomController {
     private final UserBlockRepository userBlockRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final AuthenticatedUser authenticatedUser;
-    private final AgoraAccessToken2Service agoraTokenService;
+    private final VoiceProvider voiceProvider;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -105,8 +106,7 @@ public class VoiceRoomController {
                 .orElse(null);
         if (participant != null && Boolean.TRUE.equals(participant.getActive())) {
             Map<String, Object> response = roomResponse(room);
-            response.put("agoraAppId", agoraTokenService.getAppId());
-            response.put("agoraToken", agoraTokenService.buildToken(room.getChannelName(), 0));
+            addVoiceCredentials(response, room, user);
             return ResponseEntity.ok(response);
         }
         if (activeParticipants.size() >= room.getMaxParticipants()) {
@@ -126,9 +126,21 @@ public class VoiceRoomController {
                 "activeParticipantCount", activeParticipants.size() + 1
         ));
         Map<String, Object> response = roomResponse(room);
-        response.put("agoraAppId", agoraTokenService.getAppId());
-        response.put("agoraToken", agoraTokenService.buildToken(room.getChannelName(), 0));
+        addVoiceCredentials(response, room, user);
         return ResponseEntity.ok(response);
+    }
+
+    private void addVoiceCredentials(Map<String, Object> response, VoiceRoom room, User user) {
+        VoiceCredentials credentials = voiceProvider.issueCredentials(room.getChannelName(), user.getId());
+        response.put("voiceProvider", credentials.provider());
+        response.put("voiceAppId", credentials.appId());
+        response.put("voiceUserId", credentials.userId());
+        response.put("voiceToken", credentials.token());
+        response.put("voiceTokenExpiresAt", credentials.expiresAt());
+        if ("agora".equals(credentials.provider())) {
+            response.put("agoraAppId", credentials.appId());
+            response.put("agoraToken", credentials.token());
+        }
     }
 
     @PostMapping("/{roomId}/leave")

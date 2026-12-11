@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   walletBtn: {
     marginTop: 6,
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    backgroundColor: Colors.accentContainer,
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 999,
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   logoutBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    backgroundColor: Colors.errorContainer,
     borderWidth: 1,
     borderColor: Colors.busy,
     borderRadius: 14,

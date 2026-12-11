@@ -35,6 +35,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
     // Database & Migrations
     runtimeOnly("org.postgresql:postgresql")
@@ -49,6 +50,8 @@ dependencies {
 
     // Utilities
     implementation("commons-codec:commons-codec:1.17.1")
+    implementation("com.google.firebase:firebase-admin:9.12.0")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.6.0")
 
     // Lombok
     compileOnly("org.projectlombok:lombok")

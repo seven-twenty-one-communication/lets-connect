@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   topicTextActive: {
-    color: Colors.textPrimary,
+    color: Colors.onPrimary,
   },
   langRow: {
     paddingHorizontal: 20,
@@ -299,9 +299,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surfaceLight,
   },
   langChipActive: {
-    backgroundColor: 'rgba(236, 72, 153, 0.2)',
+    backgroundColor: Colors.primary,
     borderWidth: 1,
-    borderColor: Colors.secondary,
+    borderColor: Colors.primary,
   },
   langText: {
     color: Colors.textMuted,
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   langTextActive: {
-    color: Colors.secondary,
+    color: Colors.onPrimary,
   },
   listContent: {
     paddingHorizontal: 20,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.surfaceLight,
   },
   rateBadge: {
-    backgroundColor: 'rgba(245, 158, 11, 0.14)',
+    backgroundColor: Colors.accentContainer,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,

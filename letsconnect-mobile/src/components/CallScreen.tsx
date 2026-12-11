@@ -296,7 +296,7 @@ export default function CallScreen({
         <View
           style={[
             styles.statusBadge,
-            isConnected && {backgroundColor: 'rgba(16, 185, 129, 0.16)'},
+            isConnected && {backgroundColor: Colors.successContainer},
           ]}>
           <Text
             style={[
@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   mockPill: {
-    backgroundColor: 'rgba(124, 58, 237, 0.2)',
+    backgroundColor: Colors.tertiaryContainer,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
@@ -447,13 +447,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   errorBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+    backgroundColor: Colors.errorContainer,
     borderRadius: 12,
     padding: 10,
     marginTop: 8,
   },
   errorText: {
-    color: '#FCA5A5',
+    color: Colors.onErrorContainer,
     fontSize: 13,
     textAlign: 'center',
   },

@@ -127,4 +127,8 @@ public class AgoraAccessToken2Service {
     public String getAppId() {
         return appId;
     }
+
+    public int getTokenExpirationInSeconds() {
+        return tokenExpirationInSeconds;
+    }
 }

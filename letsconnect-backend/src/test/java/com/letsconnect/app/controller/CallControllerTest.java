@@ -9,10 +9,11 @@ import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
-import com.letsconnect.app.service.AgoraAccessToken2Service;
+import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.AuthenticatedUser;
 import com.letsconnect.app.service.CallBillingProcessor;
 import com.letsconnect.app.service.CallSignalingService;
+import com.letsconnect.app.service.VoiceProvider;
 import com.letsconnect.app.service.WalletService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ import static org.mockito.Mockito.when;
 class CallControllerTest {
     private CallSessionRepository callSessionRepository;
     private CallBillingProcessor billingProcessor;
-    private AgoraAccessToken2Service agoraTokenService;
+    private VoiceProvider voiceProvider;
     private CallSignalingService signalingService;
     private AuthenticatedUser authenticatedUser;
     private CallController controller;
@@ -44,7 +45,7 @@ class CallControllerTest {
     void setUp() {
         callSessionRepository = mock(CallSessionRepository.class);
         billingProcessor = mock(CallBillingProcessor.class);
-        agoraTokenService = mock(AgoraAccessToken2Service.class);
+        voiceProvider = mock(VoiceProvider.class);
         signalingService = mock(CallSignalingService.class);
         authenticatedUser = mock(AuthenticatedUser.class);
         controller = new CallController(
@@ -54,7 +55,7 @@ class CallControllerTest {
                 mock(CategoryRepository.class),
                 callSessionRepository,
                 mock(CallReviewRepository.class),
-                agoraTokenService,
+                voiceProvider,
                 signalingService,
                 billingProcessor,
                 mock(WalletService.class),
@@ -127,9 +128,10 @@ class CallControllerTest {
     @Test
     void acceptingCallDoesNotStartBillingBeforeAudioConfirmation() {
         when(callSessionRepository.findByIdForUpdate(callId)).thenReturn(Optional.of(callSession));
-        when(agoraTokenService.buildToken(callSession.getChannelName(), 0))
-                .thenReturn("listener-token");
-        when(agoraTokenService.getAppId()).thenReturn("app-id");
+        VoiceCredentials credentials = new VoiceCredentials(
+                "agora", "app-id", "0", "listener-token", java.time.Instant.now().plusSeconds(3600)
+        );
+        when(voiceProvider.issueCredentials(callSession.getChannelName(), listenerId)).thenReturn(credentials);
 
         var response = controller.acceptCall(callId);
 
@@ -139,7 +141,7 @@ class CallControllerTest {
         verify(billingProcessor, org.mockito.Mockito.never()).startCall(callId);
         verify(signalingService).sendCallAccepted(
                 callId,
-                "listener-token",
+                credentials,
                 callSession.getChannelName()
         );
     }

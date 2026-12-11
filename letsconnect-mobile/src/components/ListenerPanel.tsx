@@ -588,12 +588,12 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   notice: {
-    color: '#7DE1B0',
+    color: Colors.onSuccessContainer,
     marginTop: 6,
     textAlign: 'center',
   },
   error: {
-    color: '#FF9A9A',
+    color: Colors.onErrorContainer,
     marginTop: 8,
     textAlign: 'center',
   },

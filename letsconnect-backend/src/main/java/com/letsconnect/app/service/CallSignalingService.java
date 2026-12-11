@@ -1,6 +1,7 @@
 package com.letsconnect.app.service;
 
 import com.letsconnect.app.model.entity.CallSession;
+import com.letsconnect.app.dto.VoiceCredentials;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -45,15 +46,21 @@ public class CallSignalingService {
     /**
      * Notifies caller that listener accepted the call.
      */
-    public void sendCallAccepted(UUID callSessionId, String agoraToken, String channelName) {
+    public void sendCallAccepted(UUID callSessionId, VoiceCredentials credentials, String channelName) {
         String destination = "/topic/call/" + callSessionId;
-        Map<String, Object> payload = Map.of(
-                "type", "CALL_ACCEPTED",
-                "callSessionId", callSessionId,
-                "agoraToken", agoraToken,
-                "channelName", channelName,
-                "timestamp", System.currentTimeMillis()
-        );
+        Map<String, Object> payload = new java.util.HashMap<>();
+        payload.put("type", "CALL_ACCEPTED");
+        payload.put("callSessionId", callSessionId);
+        payload.put("voiceProvider", credentials.provider());
+        payload.put("voiceAppId", credentials.appId());
+        payload.put("voiceUserId", credentials.userId());
+        payload.put("voiceToken", credentials.token());
+        payload.put("voiceTokenExpiresAt", credentials.expiresAt());
+        if ("agora".equals(credentials.provider())) {
+            payload.put("agoraToken", credentials.token());
+        }
+        payload.put("channelName", channelName);
+        payload.put("timestamp", System.currentTimeMillis());
 
         log.info("Dispatching CALL_ACCEPTED for call {}", callSessionId);
         messagingTemplate.convertAndSend(destination, payload);

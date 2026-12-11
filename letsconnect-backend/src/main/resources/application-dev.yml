@@ -15,6 +15,12 @@ spring:
   flyway:
     enabled: false
 
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 jwt:
   secret: local-development-only-jwt-secret-change-before-deploy-0123456789
 
@@ -26,3 +32,16 @@ integrations:
   mock:
     voice: true
     play-billing: true
+
+otp:
+  provider: dummy
+  dummy:
+    code: ${OTP_DUMMY_CODE:123456}
+    allowed-phone-numbers: ${OTP_DUMMY_ALLOWED_PHONES:}
+  hash-secret: ${OTP_HASH_SECRET:local-development-only-otp-hash-secret-change-before-deploy}
+  ttl: 5m
+  resend-cooldown: 60s
+  lock-duration: 15m
+
+payment:
+  provider: mock

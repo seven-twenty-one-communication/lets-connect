@@ -7,15 +7,20 @@ import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,15 +40,20 @@ public class ChatController {
     @GetMapping("/messages")
     public ResponseEntity<List<Map<String, Object>>> getConversation(
             @RequestParam UUID userA,
-            @RequestParam UUID userB
+            @RequestParam UUID userB,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size
     ) {
         authenticatedUser.requireParticipant(userA, userB);
         if (userBlockRepository.existsBlockBetween(userA, userB)) {
             return ResponseEntity.status(403).build();
         }
-        return ResponseEntity.ok(chatMessageRepository.findConversationBetween(userA, userB).stream()
+        List<Map<String, Object>> messages = new ArrayList<>(chatMessageRepository
+                .findConversationBetween(userA, userB, PageRequest.of(page, size)).stream()
                 .map(this::messageResponse)
                 .toList());
+        Collections.reverse(messages);
+        return ResponseEntity.ok(messages);
     }
 
     @PostMapping("/send")

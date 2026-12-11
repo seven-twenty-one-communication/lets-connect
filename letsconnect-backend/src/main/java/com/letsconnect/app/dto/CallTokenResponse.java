@@ -14,6 +14,11 @@ import java.util.UUID;
 public class CallTokenResponse {
     private UUID callSessionId;
     private String channelName;
+    private String voiceProvider;
+    private String voiceAppId;
+    private String voiceUserId;
+    private String voiceToken;
+    private java.time.Instant voiceTokenExpiresAt;
     private String agoraAppId;
     private String agoraToken;
     private Integer ratePerMinuteCoins;

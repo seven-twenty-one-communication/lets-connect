@@ -1,0 +1,17 @@
+otp:
+  provider: dummy
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+payment:
+  provider: mock
+
+voice:
+  provider: mock
+
+notification:
+  provider: mock

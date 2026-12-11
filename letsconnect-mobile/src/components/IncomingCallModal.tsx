@@ -74,7 +74,7 @@ export default function IncomingCallModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(7, 11, 20, 0.94)',
+    backgroundColor: Colors.surfaceLowest,
     justifyContent: 'center',
     padding: 24,
   },

@@ -15,10 +15,11 @@ import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
-import com.letsconnect.app.service.AgoraAccessToken2Service;
 import com.letsconnect.app.service.AuthenticatedUser;
 import com.letsconnect.app.service.CallSignalingService;
 import com.letsconnect.app.service.CallBillingProcessor;
+import com.letsconnect.app.service.VoiceProvider;
+import com.letsconnect.app.dto.VoiceCredentials;
 import com.letsconnect.app.service.WalletService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +44,7 @@ public class CallController {
     private final CategoryRepository categoryRepository;
     private final CallSessionRepository callSessionRepository;
     private final CallReviewRepository callReviewRepository;
-    private final AgoraAccessToken2Service agoraTokenService;
+    private final VoiceProvider voiceProvider;
     private final CallSignalingService signalingService;
     private final CallBillingProcessor billingProcessor;
     private final WalletService walletService;
@@ -153,8 +154,8 @@ public class CallController {
         listenerProfile.setIsOnCall(true);
         listenerProfileRepository.save(listenerProfile);
 
-        // Generate production Agora AccessToken2 for caller
-        String token = agoraTokenService.buildToken(channelName, 0);
+        // Provider tokens are issued only after the backend has authorized the call.
+        VoiceCredentials credentials = voiceProvider.issueCredentials(channelName, caller.getId());
 
         // Dispatch real-time WebSocket incoming call event to listener
         signalingService.sendIncomingCall(
@@ -168,8 +169,13 @@ public class CallController {
         CallTokenResponse response = CallTokenResponse.builder()
                 .callSessionId(session.getId())
                 .channelName(channelName)
-                .agoraAppId(agoraTokenService.getAppId())
-                .agoraToken(token)
+                .voiceProvider(credentials.provider())
+                .voiceAppId(credentials.appId())
+                .voiceUserId(credentials.userId())
+                .voiceToken(credentials.token())
+                .voiceTokenExpiresAt(credentials.expiresAt())
+                .agoraAppId("agora".equals(credentials.provider()) ? credentials.appId() : null)
+                .agoraToken("agora".equals(credentials.provider()) ? credentials.token() : null)
                 .ratePerMinuteCoins(ratePerMin)
                 .callerBalance(callerBalance)
                 .build();
@@ -190,17 +196,22 @@ public class CallController {
         session.setStatus(CallStatus.ACCEPTED);
         callSessionRepository.save(session);
 
-        // Generate production Agora AccessToken2 for listener
-        String listenerToken = agoraTokenService.buildToken(session.getChannelName(), 0);
+        // Re-check the authenticated listener and call state before issuing credentials.
+        VoiceCredentials credentials = voiceProvider.issueCredentials(session.getChannelName(), session.getListener().getId());
 
         // Signal caller that call is answered
-        signalingService.sendCallAccepted(session.getId(), listenerToken, session.getChannelName());
+        signalingService.sendCallAccepted(session.getId(), credentials, session.getChannelName());
 
         return ResponseEntity.ok(CallTokenResponse.builder()
                 .callSessionId(session.getId())
                 .channelName(session.getChannelName())
-                .agoraAppId(agoraTokenService.getAppId())
-                .agoraToken(listenerToken)
+                .voiceProvider(credentials.provider())
+                .voiceAppId(credentials.appId())
+                .voiceUserId(credentials.userId())
+                .voiceToken(credentials.token())
+                .voiceTokenExpiresAt(credentials.expiresAt())
+                .agoraAppId("agora".equals(credentials.provider()) ? credentials.appId() : null)
+                .agoraToken("agora".equals(credentials.provider()) ? credentials.token() : null)
                 .ratePerMinuteCoins(session.getRatePerMinuteCoins())
                 .build());
     }

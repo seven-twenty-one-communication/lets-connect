@@ -1,0 +1,171 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CallIn — Random Voice Matching</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#E11D74',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D91670',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#00D4FF',
+        'on-secondary': '#120C24',
+        'secondary-container': '#0E3A53',
+        'on-secondary-container': '#BAE6FD',
+        'tertiary': '#7C3AED',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#2E1065',
+        'on-tertiary-container': '#DDD6FE',
+        'accent': '#FACC15',
+        'on-accent': '#120C24',
+        'accent-container': '#422006',
+        'on-accent-container': '#FEF08A',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#064E3B',
+        'on-success-container': '#6EE7B7',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'error-container': '#4C0519',
+        'on-error-container': '#FFE4E6',
+        'background': '#120C24',
+        'on-background': '#F8F5FF',
+        'surface': '#120C24',
+        'surface-container-lowest': '#0D081A',
+        'surface-container-low': '#1E1538',
+        'surface-container': '#1E1538',
+        'surface-container-high': '#2A1E4D',
+        'on-surface': '#F8F5FF',
+        'on-surface-variant': '#C4B5FD',
+        'outline': '#8B7AB8',
+        'outline-variant': '#36285E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-gradient-to-b from-tertiary-container/40 via-surface to-surface px-xl py-xl flex flex-col items-center justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Contextual Header -->
+    <header class="w-full flex items-center justify-between">
+      <button type="button" aria-label="Back to Explore" class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface inline-flex items-center justify-center border border-outline-variant/60">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Random Voice Match</span>
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent bg-surface-container-high px-sm py-xs rounded-full tabular-nums">₹250</span>
+    </header>
+
+    <!-- Center Radar & Matching Preferences -->
+    <main class="w-full flex flex-col items-center text-center gap-xl">
+      <div class="relative flex items-center justify-center">
+        <div class="w-52 h-52 rounded-full border border-secondary/25 flex items-center justify-center">
+          <div class="w-40 h-40 rounded-full border border-primary/40 flex items-center justify-center">
+            <div class="w-28 h-28 rounded-full p-xs bg-gradient-to-tr from-primary via-tertiary to-secondary shadow-xl">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrApMG4j_2qP9bdOh151ghDYmDCGdZqoFFov7PbZjA41ekgdzNSj0-uTaJBjM76u1rOLvqP4Pr0CAlLR69Ags45D7HUL5TXe4q8RP1MzXdzBZnr4LRsvxkGb4QSY1QAQUd7BaecM2UfHKLS40DLZQtS0I96oF9Kk3bYubIj4ah0boBsINX06zvVN-hijVk_Yd3g58T2f35Z_SJg72Ntwzkw4YIjH7vXNy3X3oQEnyUmIsYrRQe04" alt="Your avatar" class="w-full h-full object-cover rounded-full border-2 border-surface">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Finding a friendly voice...</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant max-w-[280px] text-pretty">Matching you with someone available for a real-time conversation.</p>
+      </div>
+
+      <!-- Selected Preferences & Price Disclosure -->
+      <div class="w-full rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Languages</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Hindi • English</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Topic</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md bg-primary text-on-primary px-md py-xs rounded-full">Friendship</span>
+        </div>
+        <div class="flex items-center justify-between border-t border-outline-variant/50 pt-sm">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Pricing</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent">Confirm before paid call</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Cancel Action -->
+    <footer class="w-full pb-md">
+      <button type="button" class="w-full rounded-full bg-surface-container-high border border-outline-variant text-on-surface py-md px-xl hover:opacity-90 active:scale-[0.99] transition-transform duration-state-change">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel Match</span>
+      </button>
+    </footer>
+
+  </div>
+
+
+</body></html>

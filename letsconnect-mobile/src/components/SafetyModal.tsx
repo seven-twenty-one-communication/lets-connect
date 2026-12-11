@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   blockBtn: {
-    backgroundColor: 'rgba(239, 68, 68, 0.16)',
+    backgroundColor: Colors.errorContainer,
     borderWidth: 1,
     borderColor: Colors.busy,
     padding: 14,

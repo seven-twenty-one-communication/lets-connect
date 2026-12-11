@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   errorBox: {
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    backgroundColor: Colors.errorContainer,
     borderWidth: 1,
     borderColor: Colors.busy,
     borderRadius: 12,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   errorText: {
-    color: '#FCA5A5',
+    color: Colors.onErrorContainer,
     fontSize: 13,
   },
   section: {

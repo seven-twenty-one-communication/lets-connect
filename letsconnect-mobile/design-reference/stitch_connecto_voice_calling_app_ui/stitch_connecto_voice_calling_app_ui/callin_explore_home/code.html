@@ -1,0 +1,584 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CallIn — Explore Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#E11D74',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D91670',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#00D4FF',
+        'on-secondary': '#120C24',
+        'secondary-container': '#0E3A53',
+        'on-secondary-container': '#BAE6FD',
+        'tertiary': '#7C3AED',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#2E1065',
+        'on-tertiary-container': '#DDD6FE',
+        'accent': '#FACC15',
+        'on-accent': '#120C24',
+        'accent-container': '#422006',
+        'on-accent-container': '#FEF08A',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#064E3B',
+        'on-success-container': '#6EE7B7',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'error-container': '#4C0519',
+        'on-error-container': '#FFE4E6',
+        'background': '#120C24',
+        'on-background': '#F8F5FF',
+        'surface': '#120C24',
+        'surface-container-lowest': '#0D081A',
+        'surface-container-low': '#1E1538',
+        'surface-container': '#1E1538',
+        'surface-container-high': '#2A1E4D',
+        'on-surface': '#F8F5FF',
+        'on-surface-variant': '#C4B5FD',
+        'outline': '#8B7AB8',
+        'outline-variant': '#36285E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- A. Header: CallIn Branding, Greeting, INR Wallet + Recharge, Safety & Profile Avatar -->
+    <header class="sticky top-0 z-20 bg-surface px-lg pt-lg pb-md border-b border-outline-variant/60 flex flex-col gap-md">
+      <div class="flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-primary via-tertiary to-secondary p-xs shrink-0 flex items-center justify-center">
+            <div class="w-full h-full rounded-full bg-surface flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px] text-secondary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant block">Good evening!</span>
+            <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface truncate">CallIn</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <button type="button" aria-label="Safety and reporting center" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-high text-on-surface border border-outline-variant hover:opacity-90 active:scale-95 transition-transform duration-state-change">
+            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">verified_user</span>
+          </button>
+
+          <button type="button" aria-label="Your profile" class="w-9 h-9 rounded-full ring-2 ring-secondary overflow-hidden shrink-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrApMG4j_2qP9bdOh151ghDYmDCGdZqoFFov7PbZjA41ekgdzNSj0-uTaJBjM76u1rOLvqP4Pr0CAlLR69Ags45D7HUL5TXe4q8RP1MzXdzBZnr4LRsvxkGb4QSY1QAQUd7BaecM2UfHKLS40DLZQtS0I96oF9Kk3bYubIj4ah0boBsINX06zvVN-hijVk_Yd3g58T2f35Z_SJg72Ntwzkw4YIjH7vXNy3X3oQEnyUmIsYrRQe04" alt="Your profile avatar" class="w-full h-full object-cover">
+          </button>
+        </div>
+      </div>
+
+      <!-- INR Wallet Balance & Recharge Bar -->
+      <div class="flex items-center justify-between gap-sm rounded-full bg-surface-container-low border border-outline-variant/60 px-md py-xs">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[18px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">account_balance_wallet</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Wallet</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">₹250</span>
+        </div>
+        <button type="button" class="inline-flex items-center gap-xs rounded-full bg-accent text-on-accent px-md py-xs hover:opacity-90 active:scale-95 transition-transform duration-state-change">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md">Recharge</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 flex flex-col gap-xl px-lg pt-lg pb-28">
+
+      <!-- B. Featured Voice Matching Hero Card -->
+      <section aria-label="Featured voice matching">
+        <div class="w-full rounded-lg bg-primary bg-gradient-to-br from-primary via-tertiary to-secondary-container p-lg shadow-lg border border-outline-variant/40 flex flex-col gap-md">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="inline-flex items-center gap-xs rounded-full bg-surface-container-lowest/80 px-md py-xs border border-outline-variant/40">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">Demo • 128 online</span>
+            </span>
+
+            <!-- Audio Wave Visual -->
+            <div class="flex items-center gap-xs" aria-hidden="true">
+              <span class="w-1 h-2 rounded-full bg-secondary"></span>
+              <span class="w-1 h-4 rounded-full bg-on-primary"></span>
+              <span class="w-1 h-6 rounded-full bg-secondary"></span>
+              <span class="w-1 h-3 rounded-full bg-on-primary"></span>
+              <span class="w-1 h-5 rounded-full bg-secondary"></span>
+              <span class="w-1 h-2 rounded-full bg-on-primary"></span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-primary">Meet Someone New</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-primary text-pretty">Discover and connect with new people through real-time voice conversations.</p>
+          </div>
+
+          <div class="pt-xs">
+            <button id="random-match-cta" type="button" class="w-full inline-flex items-center justify-center gap-sm rounded-full bg-surface-container-lowest text-on-surface px-xl py-md shadow-md hover:opacity-95 active:scale-[0.99] transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Random Voice Match</span>
+            </button>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-primary text-pretty">Paid calls show per-minute pricing and require your confirmation before connecting.</p>
+        </div>
+      </section>
+
+      <!-- C. Active People ("People Online") -->
+      <section aria-label="People online" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">People Online</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-secondary">Demo status</span>
+        </div>
+
+        <div class="flex items-start gap-lg overflow-x-auto no-scrollbar -mx-lg px-lg pb-xs">
+          <button type="button" data-call-name="Ananya" data-call-rate="12" class="flex flex-col items-center gap-xs shrink-0 w-16">
+            <div class="relative w-14 h-14 rounded-full p-xs bg-gradient-to-tr from-primary to-secondary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAaUvC4u-lUrja0O6gubE2LSiuXJaGN248v9dG2ieILJbxJj3jFJeEOq70IOyt2ESTmnK17tyijM0ktdKvpjKZxBwqIN_Xv8JnmNbwafsa60nFPKkieAgBEXygwiOV1NMO18rRYQXXgGBvMVOEGcwNZeFhXOKsx5_CcqEvFrEUMyPE9yZovObpMxPnLLnLU1w6N0FmuIVM8DqLm-5iiKxGjX3u8qKUhiK57h8esGzkxONKZH0U" alt="Ananya" class="w-full h-full object-cover rounded-full border-2 border-surface">
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface" aria-label="Online"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate w-full text-center">Ananya</span>
+          </button>
+
+          <button type="button" data-call-name="Rohan" data-call-rate="0" class="flex flex-col items-center gap-xs shrink-0 w-16">
+            <div class="relative w-14 h-14 rounded-full p-xs bg-gradient-to-tr from-secondary to-success">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRnUuo3aPuOTE1XG0cQR7bXuTKHjSWnLCLPXEH_DI7fpj96P0EYBYpYHAioDhS6FN915h2ATj8tr6wxJau_z1otH1QJQsmKCaznVB5fOZ87qGObIx9hu1zVuD6RfQG7RhGKcfuZcBESxff2NtbJZ-zqOWwy69PhaNA9qsJo-5vM75quVmzdd2afF4OL5o0A-CaEV_5SuNRvx-q_5l82h275RtBMgYJwS7EjsHPuLIlD0eHHqg" alt="Rohan" class="w-full h-full object-cover rounded-full border-2 border-surface">
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface" aria-label="Online"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate w-full text-center">Rohan</span>
+          </button>
+
+          <button type="button" data-call-name="Kavya" data-call-rate="10" class="flex flex-col items-center gap-xs shrink-0 w-16">
+            <div class="relative w-14 h-14 rounded-full p-xs bg-gradient-to-tr from-accent to-primary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZbK5iRcMxkgxhP9ITuJ83Xn2dubbxUSYhv_h4MlJSu9aVN5PlELNx63WkMhX40k1dgwQonWCQVG2ScG2SxyVjeJOAf0rRcnEv7-nz2OQjwNmdVkMN4h7KRojGdThNVMCyzAyMPJRPlmpYFEIn9Rg1tOnO8K1PeW96fcn-ytlOIe-aAGSvxFtE1qL65th8wKrNXlnznP-V24_LMWQYtinkZ-RpYtr0x5W_poTa4gpuq8QSgVg" alt="Kavya" class="w-full h-full object-cover rounded-full border-2 border-surface">
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface" aria-label="Online"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate w-full text-center">Kavya</span>
+          </button>
+
+          <button type="button" data-call-name="Vikram" data-call-rate="15" class="flex flex-col items-center gap-xs shrink-0 w-16">
+            <div class="relative w-14 h-14 rounded-full p-xs bg-gradient-to-tr from-tertiary to-secondary">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvBLs6-VC1mKDbMlRvPL6qjAuFsUzGVFllGLUE1jBvFa-oE9QHqZzln3-ifvLt3-U6fVa16XkBF6d-eWc8aMdkvoU--RaaxIoLMDkYI5u4usdlkhiY9hcbO-1RplenWDTU6Qp5ZqhhxmKuGEVYl_4tS0KeOApAluV1xlZYVx9Gdv0KHQVMSZ2Wa0FaLJh16YZ8vX0qTC3ZYRMG8ZbZuSuys-M9Y8aj1gkD9gVixP4yjHBJAoNb" alt="Vikram" class="w-full h-full object-cover rounded-full border-2 border-surface">
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface" aria-label="Online"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate w-full text-center">Vikram</span>
+          </button>
+
+          <div class="flex flex-col items-center gap-xs shrink-0 w-16 opacity-65" aria-label="Priya is currently unavailable">
+            <div class="relative w-14 h-14 rounded-full p-xs bg-outline-variant">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrA6V1Zm_6JnwDUZ61DHNuKh3vybL5mriAAyjd1-2NyiBTL2XywAgUbg_zPb-mRHapzYjfK0XKmsx1-lg91Dx0Cv2qycRSAmpuxfJDMB8iXTnKpkTv38EDiDRenOrr-5u1mPbrNELzcZx7h-ewr4BYvQ-P4yYGC9Ifb6BtmpFsnvuHfWtrW0D-hraxZOWJ4OvvEszV8Two5NGWcaHRzEbhaUT7fgIXUq7hZljKp6NPGHnIhqqSM" alt="Priya (Unavailable)" class="w-full h-full object-cover rounded-full border-2 border-surface grayscale">
+              <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-outline ring-2 ring-surface" aria-label="Unavailable"></span>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant truncate w-full text-center">Priya • Busy</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- D. Discover Categories -->
+      <section aria-label="Discover categories" class="flex flex-col gap-md">
+        <div class="flex items-center gap-sm overflow-x-auto no-scrollbar -mx-lg px-lg">
+          <button type="button" data-cat="all" aria-pressed="true" class="cat-chip shrink-0 rounded-full bg-primary text-on-primary px-lg py-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">All</span>
+          </button>
+          <button type="button" data-cat="friendship" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Friendship</span>
+          </button>
+          <button type="button" data-cat="relationship" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Relationship</span>
+          </button>
+          <button type="button" data-cat="marriage" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Marriage Talks</span>
+          </button>
+          <button type="button" data-cat="emotional" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Emotional Support</span>
+          </button>
+          <button type="button" data-cat="latenight" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Late Night Talks</span>
+          </button>
+          <button type="button" data-cat="fun" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Fun &amp; Entertainment</span>
+          </button>
+          <button type="button" data-cat="general" aria-pressed="false" class="cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change">
+            <span data-design-text-token="label-md" class="font-label text-label-md">General Conversations</span>
+          </button>
+        </div>
+
+        <!-- E. People You Can Connect With -->
+        <div class="flex items-center justify-between pt-xs">
+          <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">People You Can Connect With</h2>
+        </div>
+
+        <div id="people-list" class="flex flex-col gap-md">
+
+          <!-- Profile Card 1: Ananya -->
+          <article data-cats="friendship emotional latenight" class="person-card rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="relative w-14 h-14 rounded-full ring-2 ring-primary shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAaUvC4u-lUrja0O6gubE2LSiuXJaGN248v9dG2ieILJbxJj3jFJeEOq70IOyt2ESTmnK17tyijM0ktdKvpjKZxBwqIN_Xv8JnmNbwafsa60nFPKkieAgBEXygwiOV1NMO18rRYQXXgGBvMVOEGcwNZeFhXOKsx5_CcqEvFrEUMyPE9yZovObpMxPnLLnLU1w6N0FmuIVM8DqLm-5iiKxGjX3u8qKUhiK57h8esGzkxONKZH0U" alt="Ananya Sharma" class="w-full h-full object-cover rounded-full">
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface-container" aria-label="Online"></span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-xs">
+                    <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Ananya Sharma, 24</h3>
+                  </div>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Hindi • English</p>
+                  <div class="flex items-center gap-xs mt-xs">
+                    <span class="material-symbols-outlined text-[15px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">4.9</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">(184 reviews)</span>
+                  </div>
+                </div>
+              </div>
+
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-accent bg-surface-container-high px-sm py-xs rounded-full tabular-nums shrink-0">₹12/min</span>
+            </div>
+
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Always up for late-night chai chats, indie music, and honest talks.</p>
+
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-wrap gap-xs">
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Friendship</span>
+                </span>
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Late Night Talks</span>
+                </span>
+              </div>
+
+              <button type="button" data-call-name="Ananya Sharma" data-call-rate="12" class="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm hover:bg-primary-container active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Call</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Profile Card 2: Rohan -->
+          <article data-cats="friendship fun general" class="person-card rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="relative w-14 h-14 rounded-full ring-2 ring-secondary shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRnUuo3aPuOTE1XG0cQR7bXuTKHjSWnLCLPXEH_DI7fpj96P0EYBYpYHAioDhS6FN915h2ATj8tr6wxJau_z1otH1QJQsmKCaznVB5fOZ87qGObIx9hu1zVuD6RfQG7RhGKcfuZcBESxff2NtbJZ-zqOWwy69PhaNA9qsJo-5vM75quVmzdd2afF4OL5o0A-CaEV_5SuNRvx-q_5l82h275RtBMgYJwS7EjsHPuLIlD0eHHqg" alt="Rohan Deshmukh" class="w-full h-full object-cover rounded-full">
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface-container" aria-label="Online"></span>
+                </div>
+                <div class="min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Rohan Deshmukh, 27</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Marathi • Hindi • English</p>
+                  <div class="flex items-center gap-xs mt-xs">
+                    <span class="material-symbols-outlined text-[15px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">4.8</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">(96 reviews)</span>
+                  </div>
+                </div>
+              </div>
+
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-success-container bg-success-container px-sm py-xs rounded-full tabular-nums shrink-0">Free</span>
+            </div>
+
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Cricket, Bollywood memes, and chill evening conversations.</p>
+
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-wrap gap-xs">
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Fun &amp; Entertainment</span>
+                </span>
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">General</span>
+                </span>
+              </div>
+
+              <button type="button" data-call-name="Rohan Deshmukh" data-call-rate="0" class="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm hover:bg-primary-container active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Call</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Profile Card 3: Kavya -->
+          <article data-cats="relationship marriage emotional" class="person-card rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="relative w-14 h-14 rounded-full ring-2 ring-accent shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZbK5iRcMxkgxhP9ITuJ83Xn2dubbxUSYhv_h4MlJSu9aVN5PlELNx63WkMhX40k1dgwQonWCQVG2ScG2SxyVjeJOAf0rRcnEv7-nz2OQjwNmdVkMN4h7KRojGdThNVMCyzAyMPJRPlmpYFEIn9Rg1tOnO8K1PeW96fcn-ytlOIe-aAGSvxFtE1qL65th8wKrNXlnznP-V24_LMWQYtinkZ-RpYtr0x5W_poTa4gpuq8QSgVg" alt="Kavya Nair" class="w-full h-full object-cover rounded-full">
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface-container" aria-label="Online"></span>
+                </div>
+                <div class="min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Kavya Nair, 26</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Malayalam • English • Hindi</p>
+                  <div class="flex items-center gap-xs mt-xs">
+                    <span class="material-symbols-outlined text-[15px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">4.9</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">(240 reviews)</span>
+                  </div>
+                </div>
+              </div>
+
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-accent bg-surface-container-high px-sm py-xs rounded-full tabular-nums shrink-0">₹10/min</span>
+            </div>
+
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">Friendly listener for relationship stories, travel, and life updates.</p>
+
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-wrap gap-xs">
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Relationship</span>
+                </span>
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Marriage Talks</span>
+                </span>
+              </div>
+
+              <button type="button" data-call-name="Kavya Nair" data-call-rate="10" class="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm hover:bg-primary-container active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Call</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Profile Card 4: Vikram -->
+          <article data-cats="general friendship relationship" class="person-card rounded-lg bg-surface-container border border-outline-variant/60 p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="relative w-14 h-14 rounded-full ring-2 ring-tertiary shrink-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvBLs6-VC1mKDbMlRvPL6qjAuFsUzGVFllGLUE1jBvFa-oE9QHqZzln3-ifvLt3-U6fVa16XkBF6d-eWc8aMdkvoU--RaaxIoLMDkYI5u4usdlkhiY9hcbO-1RplenWDTU6Qp5ZqhhxmKuGEVYl_4tS0KeOApAluV1xlZYVx9Gdv0KHQVMSZ2Wa0FaLJh16YZ8vX0qTC3ZYRMG8ZbZuSuys-M9Y8aj1gkD9gVixP4yjHBJAoNb" alt="Vikram Malhotra" class="w-full h-full object-cover rounded-full">
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-success ring-2 ring-surface-container" aria-label="Online"></span>
+                </div>
+                <div class="min-w-0">
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Vikram Malhotra, 28</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Hindi • Punjabi • English</p>
+                  <div class="flex items-center gap-xs mt-xs">
+                    <span class="material-symbols-outlined text-[15px] text-accent" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">4.7</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">(112 reviews)</span>
+                  </div>
+                </div>
+              </div>
+
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md text-accent bg-surface-container-high px-sm py-xs rounded-full tabular-nums shrink-0">₹15/min</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex flex-wrap gap-xs">
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">General</span>
+                </span>
+                <span class="rounded-full bg-surface-container-high px-sm py-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Friendship</span>
+                </span>
+              </div>
+
+              <button type="button" data-call-name="Vikram Malhotra" data-call-rate="15" class="inline-flex items-center gap-xs rounded-full bg-primary text-on-primary px-lg py-sm hover:bg-primary-container active:scale-95 transition-transform duration-state-change shrink-0">
+                <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Call</span>
+              </button>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Paid Call Confirmation Bottom Sheet (Hidden by Default) -->
+    <div id="call-confirm-modal" class="hidden fixed inset-0 z-50 bg-surface-container-lowest/80 flex items-end justify-center p-lg">
+      <div class="w-full max-w-[358px] rounded-lg bg-surface-container-high border border-outline-variant p-xl shadow-2xl flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h3 id="confirm-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Confirm Voice Call</h3>
+          <button id="confirm-close" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-surface-container text-on-surface inline-flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <div class="rounded-DEFAULT bg-surface-container p-md flex flex-col gap-sm border border-outline-variant/50">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Call rate</span>
+            <span id="confirm-rate" data-design-text-token="mono-md" class="font-mono text-mono-md text-accent tabular-nums">₹12/min</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Your wallet</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">₹250</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Est. talk time</span>
+            <span id="confirm-mins" data-design-text-token="mono-md" class="font-mono text-mono-md text-secondary tabular-nums">20 mins</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-md pt-xs">
+          <button id="confirm-cancel" type="button" class="rounded-full bg-surface-container text-on-surface border border-outline-variant py-sm px-lg">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Cancel</span>
+          </button>
+          <button id="confirm-start" type="button" class="rounded-full bg-primary text-on-primary py-sm px-lg">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Start Call</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- F. Bottom Navigation (4 Tabs, Active Cyan Highlighting) -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-[390px] bg-surface-container border-t border-outline-variant/60 px-md pt-sm pb-lg grid grid-cols-4 items-center">
+      <a href="#explore" class="flex flex-col items-center gap-xs text-secondary" aria-current="page">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full bg-secondary-container text-secondary">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">explore</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Explore</span>
+      </a>
+
+      <a href="#rooms" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">podcasts</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Rooms</span>
+      </a>
+
+      <a href="#chats" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chat_bubble</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Chats</span>
+      </a>
+
+      <a href="#me" class="flex flex-col items-center gap-xs text-on-surface-variant hover:text-on-surface">
+        <span class="inline-flex items-center justify-center px-lg py-xs rounded-full">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+        </span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Me</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const catChips = document.querySelectorAll('.cat-chip');
+      const cards = document.querySelectorAll('.person-card');
+
+      catChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const cat = chip.getAttribute('data-cat');
+          catChips.forEach((c) => {
+            const active = c === chip;
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+            c.className = active
+              ? 'cat-chip shrink-0 rounded-full bg-primary text-on-primary px-lg py-sm transition-colors duration-state-change'
+              : 'cat-chip shrink-0 rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-lg py-sm hover:text-on-surface transition-colors duration-state-change';
+          });
+
+          cards.forEach((card) => {
+            const cats = (card.getAttribute('data-cats') || '').split(' ');
+            if (cat === 'all' || cats.includes(cat)) {
+              card.classList.remove('hidden');
+            } else {
+              card.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      const modal = document.getElementById('call-confirm-modal');
+      const confirmTitle = document.getElementById('confirm-title');
+      const confirmRate = document.getElementById('confirm-rate');
+      const confirmMins = document.getElementById('confirm-mins');
+      const closeBtns = [document.getElementById('confirm-close'), document.getElementById('confirm-cancel'), document.getElementById('confirm-start')];
+
+      document.querySelectorAll('[data-call-name]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-call-name');
+          const rate = parseInt(btn.getAttribute('data-call-rate') || '0', 10);
+          confirmTitle.textContent = 'Call ' + name;
+          confirmRate.textContent = rate > 0 ? '₹' + rate + '/min' : 'Free';
+          confirmMins.textContent = rate > 0 ? Math.floor(250 / rate) + ' mins' : 'Unlimited';
+          modal.classList.remove('hidden');
+        });
+      });
+
+      closeBtns.forEach((b) => {
+        if (b) b.addEventListener('click', () => modal.classList.add('hidden'));
+      });
+    })();
+  </script>
+
+
+</body></html>

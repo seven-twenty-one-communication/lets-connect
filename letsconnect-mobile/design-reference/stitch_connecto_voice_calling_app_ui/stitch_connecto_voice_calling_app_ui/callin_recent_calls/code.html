@@ -1,0 +1,266 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CallIn — Recent Calls</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#E11D74',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D91670',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#00D4FF',
+        'on-secondary': '#120C24',
+        'secondary-container': '#0E3A53',
+        'on-secondary-container': '#BAE6FD',
+        'tertiary': '#7C3AED',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#2E1065',
+        'on-tertiary-container': '#DDD6FE',
+        'accent': '#FACC15',
+        'on-accent': '#120C24',
+        'accent-container': '#422006',
+        'on-accent-container': '#FEF08A',
+        'success': '#10B981',
+        'on-success': '#052E16',
+        'success-container': '#064E3B',
+        'on-success-container': '#6EE7B7',
+        'error': '#F43F5E',
+        'on-error': '#1E1E1E',
+        'error-container': '#4C0519',
+        'on-error-container': '#FFE4E6',
+        'background': '#120C24',
+        'on-background': '#F8F5FF',
+        'surface': '#120C24',
+        'surface-container-lowest': '#0D081A',
+        'surface-container-low': '#1E1538',
+        'surface-container': '#1E1538',
+        'surface-container-high': '#2A1E4D',
+        'on-surface': '#F8F5FF',
+        'on-surface-variant': '#C4B5FD',
+        'outline': '#8B7AB8',
+        'outline-variant': '#36285E',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+      },
+      fontFamily: {
+        'display': ['"Outfit"', 'sans-serif'],
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Outfit"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-surface flex flex-col relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-20 bg-surface px-lg py-md border-b border-outline-variant/60 flex items-center justify-between gap-sm">
+      <button type="button" aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface border border-outline-variant/60 inline-flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+      </button>
+      <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Recent Calls</h1>
+      <button type="button" aria-label="Wallet balance" class="rounded-full bg-surface-container-high border border-outline-variant/60 px-md py-xs shrink-0">
+        <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent tabular-nums">₹250</span>
+      </button>
+    </header>
+
+    <main class="flex-1 flex flex-col gap-lg px-lg pt-lg pb-xl">
+
+      <!-- Filter Chips -->
+      <section aria-label="Call filters" class="flex items-center gap-sm">
+        <button type="button" class="rounded-full bg-primary text-on-primary px-md py-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">All</span>
+        </button>
+        <button type="button" class="rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-md py-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Missed</span>
+        </button>
+        <button type="button" class="rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-md py-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Outgoing</span>
+        </button>
+        <button type="button" class="rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant/60 px-md py-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md">Incoming</span>
+        </button>
+      </section>
+
+      <!-- Call Summary Banner -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant/60 p-md flex items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="material-symbols-outlined text-[20px] text-secondary" aria-hidden="true">graphic_eq</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Demo • 5 calls this week</span>
+        </div>
+        <button type="button" class="rounded-full bg-secondary-container text-on-secondary-container px-md py-xs shrink-0">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Random Match</span>
+        </button>
+      </section>
+
+      <!-- Call Log List -->
+      <section class="rounded-lg bg-surface-container border border-outline-variant/60 divide-y divide-outline-variant/40">
+        <!-- Call 1 -->
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAaUvC4u-lUrja0O6gubE2LSiuXJaGN248v9dG2ieILJbxJj3jFJeEOq70IOyt2ESTmnK17tyijM0ktdKvpjKZxBwqIN_Xv8JnmNbwafsa60nFPKkieAgBEXygwiOV1NMO18rRYQXXgGBvMVOEGcwNZeFhXOKsx5_CcqEvFrEUMyPE9yZovObpMxPnLLnLU1w6N0FmuIVM8DqLm-5iiKxGjX3u8qKUhiK57h8esGzkxONKZH0U" alt="Ananya Sharma" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">Ananya Sharma</h2>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">call_made</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">14m 20s • Today, 9:15 PM</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">₹172</span>
+            <button type="button" aria-label="Call Ananya Sharma" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Call 2 -->
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRnUuo3aPuOTE1XG0cQR7bXuTKHjSWnLCLPXEH_DI7fpj96P0EYBYpYHAioDhS6FN915h2ATj8tr6wxJau_z1otH1QJQsmKCaznVB5fOZ87qGObIx9hu1zVuD6RfQG7RhGKcfuZcBESxff2NtbJZ-zqOWwy69PhaNA9qsJo-5vM75quVmzdd2afF4OL5o0A-CaEV_5SuNRvx-q_5l82h275RtBMgYJwS7EjsHPuLIlD0eHHqg" alt="Rohan Verma" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">Rohan Verma</h2>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-success" aria-hidden="true">call_received</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">8m 05s • Today, 7:40 PM</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">Free</span>
+            <button type="button" aria-label="Call Rohan Verma" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Call 3 (Missed) -->
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDZbK5iRcMxkgxhP9ITuJ83Xn2dubbxUSYhv_h4MlJSu9aVN5PlELNx63WkMhX40k1dgwQonWCQVG2ScG2SxyVjeJOAf0rRcnEv7-nz2OQjwNmdVkMN4h7KRojGdThNVMCyzAyMPJRPlmpYFEIn9Rg1tOnO8K1PeW96fcn-ytlOIe-aAGSvxFtE1qL65th8wKrNXlnznP-V24_LMWQYtinkZ-RpYtr0x5W_poTa4gpuq8QSgVg" alt="Kavya Nair" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-error truncate">Kavya Nair</h2>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-error" aria-hidden="true">call_missed</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Missed • Yesterday, 11:02 PM</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">₹10/min</span>
+            <button type="button" aria-label="Call Kavya Nair" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Call 4 -->
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvBLs6-VC1mKDbMlRvPL6qjAuFsUzGVFllGLUE1jBvFa-oE9QHqZzln3-ifvLt3-U6fVa16XkBF6d-eWc8aMdkvoU--RaaxIoLMDkYI5u4usdlkhiY9hcbO-1RplenWDTU6Qp5ZqhhxmKuGEVYl_4tS0KeOApAluV1xlZYVx9Gdv0KHQVMSZ2Wa0FaLJh16YZ8vX0qTC3ZYRMG8ZbZuSuys-M9Y8aj1gkD9gVixP4yjHBJAoNb" alt="Vikram Joshi" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">Vikram Joshi</h2>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">call_made</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">5m 00s • Yesterday, 8:30 PM</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">₹75</span>
+            <button type="button" aria-label="Call Vikram Joshi" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Call 5 -->
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA6V1Zm_6JnwDUZ61DHNuKh3vybL5mriAAyjd1-2NyiBTL2XywAgUbg_zPb-mRHapzYjfK0XKmsx1-lg91Dx0Cv2qycRSAmpuxfJDMB8iXTnKpkTv38EDiDRenOrr-5u1mPbrNELzcZx7h-ewr4BYvQ-P4yYGC9Ifb6BtmpFsnvuHfWtrW0D-hraxZOWJ4OvvEszV8Two5NGWcaHRzEbhaUT7fgIXUq7hZljKp6NPGHnIhqqSM" alt="Priya Menon" class="w-12 h-12 rounded-full object-cover shrink-0">
+            <div class="min-w-0">
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">Priya Menon</h2>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[14px] text-secondary" aria-hidden="true">call_made</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">11m 10s • Dec 4, 10:15 PM</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-sm shrink-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success">Free</span>
+            <button type="button" aria-label="Call Priya Menon" class="w-9 h-9 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+
+</body></html>
