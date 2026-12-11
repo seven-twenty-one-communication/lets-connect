@@ -1,10 +1,9 @@
 package com.letsconnect.app.controller;
 
 import com.letsconnect.app.model.entity.PayoutRequest;
-import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.repository.PayoutRequestRepository;
-import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.PayoutService;
 import com.letsconnect.app.service.WalletService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -16,8 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,47 +25,24 @@ import java.util.UUID;
 public class PayoutController {
 
     private final PayoutRequestRepository payoutRequestRepository;
-    private final UserRepository userRepository;
     private final WalletService walletService;
     private final AuthenticatedUser authenticatedUser;
+    private final PayoutService payoutService;
 
     @PostMapping("/request")
     @Transactional
-    public ResponseEntity<?> requestPayout(@Valid @RequestBody CreatePayoutRequest request) {
+    public ResponseEntity<?> requestPayout(
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody CreatePayoutRequest request
+    ) {
         UUID userId = authenticatedUser.currentUserId();
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        String ref = "PAYOUT_" + UUID.randomUUID();
-        boolean debited = walletService.debitEarnedCoinsForPayout(
+        PayoutRequest payout = payoutService.requestPayout(
                 userId,
                 request.getCoinsToRedeem(),
-                ref,
-                "UPI payout request to " + request.getUpiId().trim()
+                request.getUpiId(),
+                request.getPanNumber(),
+                idempotencyKey
         );
-        if (!debited) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Insufficient earned balance for withdrawal"));
-        }
-
-        boolean hasValidPan = request.getPanNumber() != null
-                && request.getPanNumber().trim().toUpperCase().matches("^[A-Z]{5}[0-9]{4}[A-Z]$");
-        BigDecimal tdsPct = hasValidPan ? new BigDecimal("1.00") : new BigDecimal("20.00");
-        BigDecimal grossInr = BigDecimal.valueOf(request.getCoinsToRedeem()).setScale(2, RoundingMode.HALF_UP);
-        BigDecimal tdsAmount = grossInr.multiply(tdsPct).divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
-        BigDecimal netInr = grossInr.subtract(tdsAmount);
-
-        PayoutRequest payout = payoutRequestRepository.save(PayoutRequest.builder()
-                .listener(user)
-                .coinsRedeemed(request.getCoinsToRedeem())
-                .grossAmountInr(grossInr)
-                .tdsPercentage(tdsPct)
-                .tdsAmountInr(tdsAmount)
-                .netAmountInr(netInr)
-                .payoutMethod("UPI")
-                .upiId(request.getUpiId().trim())
-                .panNumber(hasValidPan ? request.getPanNumber().trim().toUpperCase() : null)
-                .status("REQUESTED")
-                .build());
 
         return ResponseEntity.ok(Map.of(
                 "payoutId", payout.getId(),
@@ -76,7 +50,9 @@ public class PayoutController {
                 "grossAmountInr", payout.getGrossAmountInr(),
                 "tdsPercentage", payout.getTdsPercentage(),
                 "tdsAmountInr", payout.getTdsAmountInr(),
-                "netAmountInr", payout.getNetAmountInr()
+                "netAmountInr", payout.getNetAmountInr(),
+                "availableBalanceCoins", walletService.getAvailableEarnedBalance(userId),
+                "pendingBalanceCoins", walletService.getReservedEarnedBalance(userId)
         ));
     }
 
@@ -97,6 +73,31 @@ public class PayoutController {
                 ))
                 .toList();
         return ResponseEntity.ok(list);
+    }
+
+    @GetMapping("/my/{payoutId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyPayout(@PathVariable UUID payoutId) {
+        UUID userId = authenticatedUser.currentUserId();
+        PayoutRequest payout = payoutRequestRepository.findById(payoutId).orElse(null);
+        if (payout == null || !payout.getListener().getId().equals(userId)) {
+            return ResponseEntity.notFound().build();
+        }
+        Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("id", payout.getId());
+        response.put("coinsRedeemed", payout.getCoinsRedeemed());
+        response.put("grossAmountInr", payout.getGrossAmountInr());
+        response.put("tdsPercentage", payout.getTdsPercentage());
+        response.put("tdsAmountInr", payout.getTdsAmountInr());
+        response.put("netAmountInr", payout.getNetAmountInr());
+        response.put("upiId", payout.getUpiId());
+        response.put("status", payout.getStatus());
+        response.put("payoutReference", payout.getPayoutReference() == null ? "" : payout.getPayoutReference());
+        response.put("rejectionReason", payout.getRejectionReason() == null ? "" : payout.getRejectionReason());
+        response.put("failedReason", payout.getFailedReason() == null ? "" : payout.getFailedReason());
+        response.put("createdAt", payout.getCreatedAt());
+        response.put("processedAt", payout.getProcessedAt());
+        return ResponseEntity.ok(response);
     }
 
     @Data

@@ -9,7 +9,15 @@ import java.time.ZonedDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "payout_requests")
+@Table(
+        name = "payout_requests",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_payout_request_listener_idempotency",
+                        columnNames = {"listener_id", "idempotency_key"}
+                )
+        }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -54,11 +62,17 @@ public class PayoutRequest {
     @Builder.Default
     private String status = "REQUESTED";
 
+    @Column(name = "idempotency_key", length = 100)
+    private String idempotencyKey;
+
     @Column(name = "payout_reference", length = 100)
     private String payoutReference;
 
     @Column(name = "rejection_reason", columnDefinition = "TEXT")
     private String rejectionReason;
+
+    @Column(name = "failed_reason", columnDefinition = "TEXT")
+    private String failedReason;
 
     @Column(name = "processed_at")
     private ZonedDateTime processedAt;

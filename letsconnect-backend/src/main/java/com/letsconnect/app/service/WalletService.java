@@ -150,4 +150,85 @@ public class WalletService {
         );
         return true;
     }
+
+    @Transactional(readOnly = true)
+    public long getEarnedBalance(UUID userId) {
+        return walletRepository.findByUserId(userId).map(Wallet::getEarnedCoinsBalance).orElse(0L);
+    }
+
+    @Transactional(readOnly = true)
+    public long getReservedEarnedBalance(UUID userId) {
+        return walletRepository.findByUserId(userId).map(Wallet::getReservedEarnedCoinsBalance).orElse(0L);
+    }
+
+    @Transactional(readOnly = true)
+    public long getAvailableEarnedBalance(UUID userId) {
+        Wallet wallet = walletRepository.findByUserId(userId).orElse(null);
+        if (wallet == null) {
+            return 0L;
+        }
+        return Math.max(0L, wallet.getEarnedCoinsBalance() - wallet.getReservedEarnedCoinsBalance());
+    }
+
+    @Transactional
+    public boolean reserveEarnedCoins(UUID userId, long coinsToReserve) {
+        if (coinsToReserve <= 0) {
+            throw new IllegalArgumentException("Reservation amount must be positive");
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for listener: " + userId));
+        long available = wallet.getEarnedCoinsBalance() - wallet.getReservedEarnedCoinsBalance();
+        if (available < coinsToReserve) {
+            return false;
+        }
+        wallet.setReservedEarnedCoinsBalance(wallet.getReservedEarnedCoinsBalance() + coinsToReserve);
+        walletRepository.save(wallet);
+        return true;
+    }
+
+    @Transactional
+    public void releaseReservedEarnedCoins(UUID userId, long coinsToRelease) {
+        if (coinsToRelease <= 0) {
+            return;
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for listener: " + userId));
+        long nextReserved = Math.max(0L, wallet.getReservedEarnedCoinsBalance() - coinsToRelease);
+        wallet.setReservedEarnedCoinsBalance(nextReserved);
+        walletRepository.save(wallet);
+    }
+
+    @Transactional
+    public boolean settleReservedEarnedCoinsForPayout(
+            UUID listenerUserId,
+            long coinsToRedeem,
+            String refId,
+            String description
+    ) {
+        if (coinsToRedeem <= 0) {
+            throw new IllegalArgumentException("Redemption amount must be positive");
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(listenerUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for listener: " + listenerUserId));
+        if (wallet.getReservedEarnedCoinsBalance() < coinsToRedeem || wallet.getEarnedCoinsBalance() < coinsToRedeem) {
+            return false;
+        }
+
+        wallet.setReservedEarnedCoinsBalance(wallet.getReservedEarnedCoinsBalance() - coinsToRedeem);
+        wallet.setEarnedCoinsBalance(wallet.getEarnedCoinsBalance() - coinsToRedeem);
+        walletRepository.save(wallet);
+
+        coinTransactionRepository.save(
+                CoinTransaction.builder()
+                        .wallet(wallet)
+                        .user(wallet.getUser())
+                        .amount(-coinsToRedeem)
+                        .balanceAfter(wallet.getEarnedCoinsBalance())
+                        .transactionType(TransactionType.PAYOUT_WITHDRAWAL)
+                        .referenceId(refId)
+                        .description(description)
+                        .build()
+        );
+        return true;
+    }
 }

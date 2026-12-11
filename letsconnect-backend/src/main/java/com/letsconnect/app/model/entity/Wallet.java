@@ -33,6 +33,10 @@ public class Wallet {
     @Builder.Default
     private Long earnedCoinsBalance = 0L;
 
+    @Column(name = "reserved_earned_coins_balance", nullable = false)
+    @Builder.Default
+    private Long reservedEarnedCoinsBalance = 0L;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private ZonedDateTime createdAt;

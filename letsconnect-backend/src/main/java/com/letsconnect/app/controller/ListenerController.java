@@ -5,11 +5,14 @@ import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.enums.KycStatus;
 import com.letsconnect.app.model.enums.UserRole;
 import com.letsconnect.app.model.enums.CallStatus;
+import com.letsconnect.app.model.enums.TransactionType;
 import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.CategoryRepository;
+import com.letsconnect.app.repository.CoinTransactionRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.PayoutService;
 import com.letsconnect.app.service.PrivacyService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -24,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.ZonedDateTime;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,6 +44,8 @@ public class ListenerController {
     private final AuthenticatedUser authenticatedUser;
     private final CallSessionRepository callSessionRepository;
     private final PrivacyService privacyService;
+    private final CoinTransactionRepository coinTransactionRepository;
+    private final PayoutService payoutService;
 
     @GetMapping("/me")
     @Transactional(readOnly = true)
@@ -76,6 +83,50 @@ public class ListenerController {
                     return row;
                 })
                 .toList());
+    }
+
+    @GetMapping("/me/earnings")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getMyEarnings(
+            @RequestParam(required = false) String fromDate,
+            @RequestParam(required = false) String toDate,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size
+    ) {
+        UUID userId = authenticatedUser.currentUserId();
+        ZonedDateTime from = null;
+        ZonedDateTime to = null;
+        if (fromDate != null && !fromDate.isBlank()) {
+            from = LocalDate.parse(fromDate).atStartOfDay().atZone(ZoneOffset.UTC);
+        }
+        if (toDate != null && !toDate.isBlank()) {
+            to = LocalDate.parse(toDate).plusDays(1).atStartOfDay().minusNanos(1).atZone(ZoneOffset.UTC);
+        }
+        long earnedInPeriod = coinTransactionRepository.sumAmountByUserAndType(
+                userId,
+                TransactionType.CALL_CREDIT_EARNING,
+                from,
+                to
+        );
+        var summary = new java.util.LinkedHashMap<>(payoutService.earningSummary(userId));
+        summary.put("periodGrossEarningsCoins", earnedInPeriod);
+        summary.put("history", coinTransactionRepository.findByUserAndTypeBetween(
+                userId,
+                TransactionType.CALL_CREDIT_EARNING,
+                from,
+                to,
+                org.springframework.data.domain.PageRequest.of(page, size)
+        ).stream().map(transaction -> {
+            Map<String, Object> row = new java.util.LinkedHashMap<>();
+            row.put("transactionId", transaction.getId());
+            row.put("amountCoins", transaction.getAmount());
+            row.put("createdAt", transaction.getCreatedAt());
+            row.put("callReference", transaction.getReferenceId());
+            row.put("transactionReference", transaction.getReferenceId());
+            row.put("description", transaction.getDescription());
+            return row;
+        }).toList());
+        return ResponseEntity.ok(summary);
     }
 
     @GetMapping

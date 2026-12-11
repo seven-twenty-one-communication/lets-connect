@@ -7,6 +7,7 @@ import com.letsconnect.app.model.enums.UserRole;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserReportRepository;
 import com.letsconnect.app.repository.UserRepository;
+import com.letsconnect.app.service.PayoutService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -31,6 +32,7 @@ public class AdminController {
     private final com.letsconnect.app.repository.ExpertLeadRepository expertLeadRepository;
     private final com.letsconnect.app.repository.CallSessionRepository callSessionRepository;
     private final com.letsconnect.app.repository.PayoutRequestRepository payoutRequestRepository;
+    private final PayoutService payoutService;
 
     @GetMapping("/overview")
     @Transactional(readOnly = true)
@@ -117,22 +119,13 @@ public class AdminController {
             @PathVariable UUID payoutId,
             @RequestBody Map<String, String> body
     ) {
-        var payout = payoutRequestRepository.findById(payoutId).orElse(null);
-        if (payout == null) {
-            return ResponseEntity.notFound().build();
-        }
-        String status = body.get("status");
-        if (status != null && !status.isBlank()) {
-            payout.setStatus(status.toUpperCase());
-        }
-        if (body.containsKey("payoutReference")) {
-            payout.setPayoutReference(body.get("payoutReference"));
-        }
-        if (body.containsKey("rejectionReason")) {
-            payout.setRejectionReason(body.get("rejectionReason"));
-        }
-        payout.setProcessedAt(java.time.ZonedDateTime.now());
-        payoutRequestRepository.save(payout);
+        var payout = payoutService.transitionStatus(
+                payoutId,
+                body.get("status"),
+                body.get("payoutReference"),
+                body.get("rejectionReason"),
+                body.get("failedReason")
+        );
         return ResponseEntity.ok(Map.of("payoutId", payoutId, "status", payout.getStatus()));
     }
 

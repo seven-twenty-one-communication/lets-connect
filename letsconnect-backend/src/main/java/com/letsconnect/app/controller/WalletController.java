@@ -22,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping({"/api/wallet", "/api/v1/me/wallet"})
+@RequestMapping({"/api/wallet", "/api/v1/me/wallet", "/api/v1/wallet"})
 @RequiredArgsConstructor
 public class WalletController {
 
@@ -44,6 +44,16 @@ public class WalletController {
 
     @GetMapping
     public ResponseEntity<Map<String, Object>> getMyWallet() {
+        UUID userId = authenticatedUser.currentUserId();
+        Long balance = walletService.getBalance(userId);
+        return ResponseEntity.ok(Map.of(
+                "userId", userId,
+                "coinBalance", balance
+        ));
+    }
+
+    @GetMapping("/balance")
+    public ResponseEntity<Map<String, Object>> getMyWalletBalanceAlias() {
         UUID userId = authenticatedUser.currentUserId();
         Long balance = walletService.getBalance(userId);
         return ResponseEntity.ok(Map.of(
@@ -91,6 +101,16 @@ public class WalletController {
                 .map(this::transactionResponse)
                 .toList();
         return ResponseEntity.ok(transactions);
+    }
+
+    @GetMapping("/transactions/{transactionId}")
+    public ResponseEntity<?> getMyTransactionById(@PathVariable UUID transactionId) {
+        UUID userId = authenticatedUser.currentUserId();
+        CoinTransaction transaction = coinTransactionRepository.findByIdAndUserId(transactionId, userId).orElse(null);
+        if (transaction == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(transactionResponse(transaction));
     }
 
     /**
