@@ -252,6 +252,11 @@ export async function discoverHosts(
   return response.data;
 }
 
+export async function getListenerProfile(userId: string): Promise<DiscoverHost> {
+  const response = await apiClient.get<DiscoverHost>(`/listeners/${userId}`);
+  return response.data;
+}
+
 export interface CallToken {
   callSessionId: string;
   channelName: string;

@@ -86,6 +86,16 @@ public class ListenerController {
         return ResponseEntity.ok(listeners.stream().map(this::listenerResponse).toList());
     }
 
+    @GetMapping("/{userId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getListenerByUserId(@PathVariable UUID userId) {
+        ListenerProfile profile = listenerProfileRepository.findByUserId(userId).orElse(null);
+        if (profile == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(listenerResponse(profile));
+    }
+
     @PostMapping("/apply")
     @Transactional
     public ResponseEntity<?> applyAsListener(@Valid @RequestBody ListenerApplicationRequest request) {

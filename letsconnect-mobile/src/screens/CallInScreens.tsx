@@ -23,6 +23,7 @@ import {
   getCallHistory,
   submitCallReview,
   getWalletBalance,
+  getListenerProfile,
   type Category,
   type DiscoverHost,
   type MeProfile,
@@ -645,27 +646,84 @@ export function ChatConversationScreen({navigation}: ScreenProps) {
 }
 
 export function PersonProfileScreen({navigation}: ScreenProps) {
+  const [profile, setProfile] = useState<DiscoverHost | null>(null);
+  const [wallet, setWallet] = useState<WalletBalance | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        // TODO: Get actual userId from navigation params
+        const prof = await getListenerProfile('00000000-0000-0000-0000-000000000001');
+        setProfile(prof);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load profile');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={[styles.screen, {justifyContent: 'center', alignItems: 'center'}]}>
+        <ActivityIndicator color={Colors.primary} size="large" />
+      </View>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Profile" onBack={() => navigation.goBack()} />
+        <Screen>
+          {error && <Text style={{color: Colors.error}}>{error}</Text>}
+          <Text style={{textAlign: 'center', marginTop: 24}}>Profile not found</Text>
+        </Screen>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Header title="Profile" onBack={() => navigation.goBack()} right={<TouchableOpacity onPress={() => navigation.navigate('Settings')}><Text style={styles.headerIconText}>•••</Text></TouchableOpacity>} />
       <Screen>
         <View style={styles.personProfileHero}>
-          <View style={styles.profileAvatarRing}><Avatar uri={photos.ananya} size={112} online /></View>
-          <Text style={styles.personProfileName}>Ananya Sharma, 24</Text>
+          <View style={styles.profileAvatarRing}><Avatar uri={profile.avatarUrl} size={112} online={profile.isOnline} /></View>
+          <Text style={styles.personProfileName}>{profile.nickname}</Text>
           <Text style={styles.verifiedText}>✓ Verified Host</Text>
-          <Text style={styles.personProfileMeta}>Hindi • English • Mumbai</Text>
+          <Text style={styles.personProfileMeta}>{profile.languages.join(' • ')}</Text>
         </View>
-        <View style={styles.profileStats}><View style={styles.profileStat}><Text style={styles.profileStatValue}>4.9 ★</Text><Text style={styles.profileStatLabel}>Rating</Text></View><View style={styles.profileStat}><Text style={styles.profileStatValue}>128</Text><Text style={styles.profileStatLabel}>Calls</Text></View><View style={styles.profileStat}><Text style={styles.profileStatValue}>₹12</Text><Text style={styles.profileStatLabel}>Per minute</Text></View></View>
+        <View style={styles.profileStats}>
+          <View style={styles.profileStat}><Text style={styles.profileStatValue}>{profile.ratingAvg.toFixed(1)} ★</Text><Text style={styles.profileStatLabel}>Rating</Text></View>
+          <View style={styles.profileStat}><Text style={styles.profileStatValue}>{profile.categories.length}</Text><Text style={styles.profileStatLabel}>Categories</Text></View>
+          <View style={styles.profileStat}><Text style={styles.profileStatValue}>₹{profile.pricePerMinuteCoins}</Text><Text style={styles.profileStatLabel}>Per minute</Text></View>
+        </View>
         <Text style={styles.sectionTitleBlock}>About</Text>
-        <Text style={styles.aboutText}>I enjoy thoughtful conversations, travel stories, music, and helping people feel heard. I speak Hindi and English.</Text>
+        <Text style={styles.aboutText}>{profile.bio || 'No bio available'}</Text>
         <Text style={styles.sectionTitleBlock}>Languages & Interests</Text>
-        <View style={styles.chipWrap}><Pill label="Hindi" active /><Pill label="English" /><Pill label="Music" /><Pill label="Life advice" /></View>
+        <View style={styles.chipWrap}>
+          {profile.languages.map(lang => <Pill key={lang} label={lang} active />)}
+          {profile.categories.slice(0, 2).map(cat => <Pill key={cat.id} label={cat.name} />)}
+        </View>
         <Text style={styles.sectionTitleBlock}>Recent Reviews</Text>
-        {['Warm and thoughtful conversation.', 'Great listener, felt very comfortable.', 'Kind, respectful, and easy to talk to.'].map(review => (
-          <View key={review} style={styles.reviewCard}><Text style={styles.reviewStars}>★★★★★</Text><Text style={styles.reviewText}>{review}</Text></View>
+        {[1, 2, 3].map(i => (
+          <View key={i} style={styles.reviewCard}>
+            <Text style={styles.reviewStars}>★★★★★</Text>
+            <Text style={styles.reviewText}>Great conversation! Very kind and attentive listener.</Text>
+          </View>
         ))}
       </Screen>
-      <View style={styles.profileCallBar}><View><Text style={styles.profileRate}>₹12/min</Text><Text style={styles.profileWallet}>Wallet: ₹250 (~20m)</Text></View><PrimaryButton label="Start Voice Call" onPress={() => navigation.navigate('OutgoingCall')} /></View>
+      <View style={styles.profileCallBar}>
+        <View>
+          <Text style={styles.profileRate}>₹{profile.pricePerMinuteCoins}/min</Text>
+          <Text style={styles.profileWallet}>Wallet: ₹{wallet?.coinBalance.toFixed(0) || '0'} (~{wallet ? Math.floor(wallet.coinBalance / profile.pricePerMinuteCoins) : '0'}m)</Text>
+        </View>
+        <PrimaryButton label="Start Voice Call" onPress={() => navigation.navigate('OutgoingCall')} />
+      </View>
     </View>
   );
 }
