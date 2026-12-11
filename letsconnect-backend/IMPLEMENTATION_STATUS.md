@@ -12,7 +12,7 @@ Last audited against the repository state on 2026-12-10. “Implemented” disti
 | Database and business rule comparison | Inspected/documented | `DATABASE_SCHEMA.md`, `BUSINESS_RULES.md`. |
 | OpenAPI/Swagger | Implemented for local/dev | Springdoc UI/API enabled only for local/dev; disabled in staging/production. |
 | Backend feature APIs | Partial | Auth, discovery, profile, call, wallet/Play billing, safety, listener application/availability, payout and basic chat/room controllers exist. Payment gateway endpoints/provider scaffold added in prior milestone. Matching, privacy settings and host earnings summary are missing. |
-| Active mobile integration | Partial | Active OTP login stores tokens securely; startup validates the access token, rotates an expired session through refresh, and retries recoverable restore failures. Other screens remain unwired. |
+| Active mobile integration | Partial | Active OTP login stores tokens securely; startup validates the access token, rotates an expired session through refresh, and retries recoverable restore failures. ExploreScreen, UserProfileScreen, PersonProfileScreen, RecentCallsScreen, and WalletRechargeScreen now fetch real data from backend APIs. |
 | Mobile/backend E2E | Not run | See `TESTING_REPORT.md`. |
 | Performance/capacity and recovery verification | Not run | Existing `PERFORMANCE-AND-CAPACITY.md` lists targets and the lack of measurements. |
 
@@ -22,13 +22,13 @@ All screens are `Inspected`. Some existing APIs are already implemented/tested; 
 
 | Screen area | API designed | Backend implemented | Backend tested | Mobile integrated | E2E verified |
 |---|---|---|---|---|---|
-| OTP/login/session | Yes | Yes, OTP/JWT/session | Partial unit/controller | Partial (active route OTP and secure session restore) | No |
-| Explore/categories/filter | Yes | Yes; discover needs paging/privacy expansion | Partial | No (legacy component only) | No |
-| Host profile/details | Yes | Partial public user projection; host stats/reviews absent | Partial | No | No |
+| OTP/login/session | Yes | Yes, OTP/JWT/session | Partial unit/controller | Partial (active route OTP, secure session restore, UserProfileScreen now shows real user data) | No |
+| Explore/categories/filter | Yes | Yes; discover needs paging/privacy expansion | Partial | Partial (ExploreScreen fetches categories and hosts with real filtering) | No |
+| Host profile/details | Yes | Partial public user projection; host stats/reviews absent | Partial | Partial (PersonProfileScreen fetches listener profile with rating/reviews) | No |
 | Random matching | Yes | No | No | No | No |
 | Outgoing/incoming/active calls | Yes | Partial; Agora token/lifecycle exists, client confirmation not authoritative | Partial | No (legacy Agora screen only) | No |
-| Wallet/recharge | Yes | Balance/packages/ledger, Play verification and Razorpay order scaffold | Partial HMAC/unit tests | No checkout | No |
-| Recent calls/reviews | Yes | Yes | Partial | No (legacy history only) | No |
+| Wallet/recharge | Yes | Balance/packages/ledger, Play verification and Razorpay order scaffold | Partial HMAC/unit tests | Partial (WalletRechargeScreen fetches coin packages dynamically, UserProfileScreen and RecentCallsScreen show real wallet balance) | No |
+| Recent calls/reviews | Yes | Yes | Partial | Partial (RecentCallsScreen fetches call history with real data, displays duration and costs) | No |
 | Chats/messages | Yes | Basic legacy send/history; no conversation/unread/read API | No integration evidence | No | No |
 | Voice rooms | Yes | Controller/entities exist; authorization/token behavior needs review | No | No | No |
 | Profile editing | Yes | Basic self profile GET/PATCH | Partial | No (legacy form only) | No |
