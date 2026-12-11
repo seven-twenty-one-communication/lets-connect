@@ -175,6 +175,17 @@ export async function getMe(): Promise<MeProfile> {
   return response.data;
 }
 
+export async function updateProfile(data: {
+  nickname?: string;
+  avatarUrl?: string;
+  gender?: string;
+  ageGroup?: string;
+  preferredLanguages?: string[];
+}): Promise<MeProfile> {
+  const response = await apiClient.patch<MeProfile>('/me', data);
+  return response.data;
+}
+
 export async function restoreSession(): Promise<boolean> {
   const accessToken = await getAccessToken();
   const refreshToken = await getRefreshToken();
@@ -255,6 +266,58 @@ export async function discoverHosts(
 export async function getListenerProfile(userId: string): Promise<DiscoverHost> {
   const response = await apiClient.get<DiscoverHost>(`/listeners/${userId}`);
   return response.data;
+}
+
+export async function applyAsHost(data: {
+  preferredLanguages: string[];
+  categories: string[];
+  pricePerMinuteCoins: number;
+}): Promise<{status: string; message: string}> {
+  const response = await apiClient.post('/listeners/apply', data);
+  return response.data;
+}
+
+export async function getListenerMe(): Promise<DiscoverHost> {
+  const response = await apiClient.get<DiscoverHost>('/listeners/me');
+  return response.data;
+}
+
+export async function updateListenerOnlineStatus(online: boolean): Promise<{status: string; message: string}> {
+  const response = await apiClient.patch('/listeners/me', {isOnline: online});
+  return response.data;
+}
+
+export async function getPayouts(): Promise<{totalEarnings: number; availableBalance: number; pendingBalance: number}> {
+  const response = await apiClient.get('/payouts/my');
+  return response.data;
+}
+
+export async function requestPayout(data: {
+  amount: number;
+  method: 'Bank' | 'UPI';
+}): Promise<{status: string; message: string; payoutId: string}> {
+  const response = await apiClient.post('/payouts/request', data);
+  return response.data;
+}
+
+export async function getBlockedUsers(): Promise<{userId: string; nickname: string; reason?: string}[]> {
+  const response = await apiClient.get('/safety/blocks');
+  return response.data || [];
+}
+
+export async function getVoiceRooms(): Promise<{
+  id: string;
+  title: string;
+  topic: string;
+  currentListeners: number;
+  maxParticipants: number;
+  pricePerMinuteCoins: number;
+  hostName: string;
+  hostAvatarUrl: string;
+  isLive: boolean;
+}[]> {
+  const response = await apiClient.get('/rooms');
+  return response.data || [];
 }
 
 export interface CallToken {

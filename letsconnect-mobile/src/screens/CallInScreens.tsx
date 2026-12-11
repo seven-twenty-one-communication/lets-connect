@@ -19,11 +19,19 @@ import {
   getCategories,
   discoverHosts,
   getMe,
+  updateProfile,
   getCoinPackages,
   getCallHistory,
   submitCallReview,
   getWalletBalance,
   getListenerProfile,
+  applyAsHost,
+  getListenerMe,
+  updateListenerOnlineStatus,
+  getPayouts,
+  requestPayout,
+  getBlockedUsers,
+  getVoiceRooms,
   type Category,
   type DiscoverHost,
   type MeProfile,
@@ -798,22 +806,70 @@ export function UserProfileScreen({navigation}: ScreenProps) {
 }
 
 export function EditProfileScreen({navigation}: ScreenProps) {
-  const [name, setName] = useState('Aarohi Patel');
-  const [bio, setBio] = useState('I enjoy music, travel, and meaningful conversations.');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [nickname, setNickname] = useState('');
+  const [preferredLanguages, setPreferredLanguages] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<MeProfile | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getMe();
+        setProfile(data);
+        setNickname(data.nickname || '');
+        setPreferredLanguages(data.preferredLanguages || []);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load profile');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const { updateProfile } = await import('../api/client');
+      await updateProfile({
+        nickname,
+        preferredLanguages,
+      });
+      setError(null);
+      navigation.goBack();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save profile');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Edit Profile" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Header title="Edit Profile" onBack={() => navigation.goBack()} />
       <Screen>
-        <View style={styles.editAvatarWrap}><Avatar uri={photos.aarohi} size={96} /><TouchableOpacity style={styles.editAvatarButton}><Text style={styles.editAvatarText}>Change photo</Text></TouchableOpacity></View>
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        <View style={styles.editAvatarWrap}><Avatar uri={profile?.avatarUrl || photos.aarohi} size={96} /><TouchableOpacity style={styles.editAvatarButton}><Text style={styles.editAvatarText}>Change photo</Text></TouchableOpacity></View>
         <Text style={styles.inputLabel}>Display Name</Text>
-        <TextInput value={name} onChangeText={setName} style={styles.formInput} />
-        <Text style={styles.inputLabel}>Bio</Text>
-        <TextInput value={bio} onChangeText={setBio} multiline style={[styles.formInput, styles.formTextarea]} />
+        <TextInput value={nickname} onChangeText={setNickname} style={styles.formInput} editable={!saving} />
         <Text style={styles.sectionTitleBlock}>Languages You Speak</Text>
-        <View style={styles.chipWrap}><Pill label="Hindi" active /><Pill label="English" active /><Pill label="+ Add language" /></View>
-        <Text style={styles.sectionTitleBlock}>Conversation Topics</Text>
-        <View style={styles.chipWrap}><Pill label="Music" active /><Pill label="Movies" /><Pill label="Life advice" active /><Pill label="Career" /></View>
-        <PrimaryButton label="Save Changes" onPress={() => navigation.goBack()} />
+        <View style={styles.chipWrap}>
+          {preferredLanguages.map(lang => (
+            <Pill key={lang} label={lang} active onPress={() => setPreferredLanguages(preferredLanguages.filter(l => l !== lang))} />
+          ))}
+          <Pill label="+ Add language" />
+        </View>
+        <PrimaryButton label={saving ? 'Saving...' : 'Save Changes'} onPress={handleSave} disabled={saving} />
       </Screen>
     </View>
   );
@@ -959,26 +1015,73 @@ export function RecentCallsScreen({navigation}: ScreenProps) {
 
 export function VoiceRoomsScreen({navigation}: ScreenProps) {
   const {columns, isTablet} = useResponsive();
-  const rooms = [
-    {title: 'Late Night Chai & Stories', topic: 'Life & Stories', people: 18, price: 'Free', photo: photos.ananya},
-    {title: 'Bollywood Unplugged', topic: 'Music', people: 24, price: 'Free', photo: photos.rohan},
-    {title: 'Career Cafe', topic: 'Career', people: 12, price: '₹5/min', photo: photos.kavya},
-  ];
+  const [loading, setLoading] = useState(true);
+  const [rooms, setRooms] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [wallet, setWallet] = useState(0);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [roomsData, walletData] = await Promise.all([
+          getVoiceRooms(),
+          getWalletBalance(),
+        ]);
+        setRooms(roomsData);
+        setWallet(walletData.coinBalance);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load rooms');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Voice Rooms" right={<Text style={styles.walletCompact}>₹{wallet}</Text>} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
-      <Header title="Voice Rooms" right={<Text style={styles.walletCompact}>₹250</Text>} />
+      <Header title="Voice Rooms" right={<Text style={styles.walletCompact}>₹{wallet}</Text>} />
       <Screen>
-        <View style={styles.createRoomCard}><Text style={styles.createRoomIcon}>◉</Text><Text style={styles.createRoomTitle}>Start your own hangout room</Text><PrimaryButton label="Create Room" onPress={() => navigation.navigate('LiveRoom')} style={styles.createRoomButton} /></View>
-        <Text style={styles.sectionTitleBlock}>Live Now</Text>
-        <View style={[styles.roomGrid, {flexDirection: isTablet ? 'row' : 'column'}]}>
-        {rooms.map(room => (
-          <TouchableOpacity key={room.title} onPress={() => navigation.navigate('LiveRoom')} style={[styles.roomCard, isTablet ? {width: `${100 / columns - 2}%`} : undefined]}>
-            <View style={styles.roomTop}><View style={styles.roomTopicPill}><Text style={styles.roomTopicText}>{room.topic}</Text></View><Text style={[styles.roomPrice, room.price === 'Free' && styles.roomPriceFree]}>{room.price}</Text></View>
-            <Text style={styles.roomTitle}>{room.title}</Text>
-            <View style={styles.roomBottom}><View style={styles.roomAvatars}><Avatar uri={room.photo} size={34} /><Avatar uri={photos.rohan} size={34} /></View><Text style={styles.roomPeople}>{room.people} listening</Text></View>
-          </TouchableOpacity>
-        ))}
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        <View style={styles.createRoomCard}>
+          <Text style={styles.createRoomIcon}>◉</Text>
+          <Text style={styles.createRoomTitle}>Start your own hangout room</Text>
+          <PrimaryButton label="Create Room" onPress={() => navigation.navigate('LiveRoom')} style={styles.createRoomButton} />
         </View>
+        <Text style={styles.sectionTitleBlock}>Live Now ({rooms.length})</Text>
+        {rooms.length === 0 ? (
+          <Text style={styles.settingsDetailText}>No live rooms at the moment</Text>
+        ) : (
+          <View style={[styles.roomGrid, {flexDirection: isTablet ? 'row' : 'column'}]}>
+            {rooms.map(room => (
+              <TouchableOpacity key={room.id} onPress={() => navigation.navigate('LiveRoom')} style={[styles.roomCard, isTablet ? {width: `${100 / columns - 2}%`} : undefined]}>
+                <View style={styles.roomTop}>
+                  <View style={styles.roomTopicPill}>
+                    <Text style={styles.roomTopicText}>{room.topic}</Text>
+                  </View>
+                  <Text style={[styles.roomPrice, room.pricePerMinuteCoins === 0 && styles.roomPriceFree]}>
+                    {room.pricePerMinuteCoins === 0 ? 'Free' : `₹${room.pricePerMinuteCoins}/min`}
+                  </Text>
+                </View>
+                <Text style={styles.roomTitle}>{room.title}</Text>
+                <View style={styles.roomBottom}>
+                  <View style={styles.roomAvatars}>
+                    <Avatar uri={room.hostAvatarUrl || photos.ananya} size={34} />
+                  </View>
+                  <Text style={styles.roomPeople}>{room.currentListeners} listening</Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </Screen>
       <BottomNav navigation={navigation} active="Rooms" />
     </View>
@@ -1006,35 +1109,191 @@ export function LiveVoiceRoomScreen({navigation}: ScreenProps) {
 }
 
 export function BecomeAHostScreen({navigation}: ScreenProps) {
-  const [selectedRate, setSelectedRate] = useState('₹10/m');
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['Hindi', 'English']);
+  const [selectedRate, setSelectedRate] = useState('10');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getCategories();
+        setCategories(data);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load categories');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!selectedLanguages.length || !selectedCategories.length || !selectedRate) {
+      setError('Please fill all fields');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await applyAsHost({
+        preferredLanguages: selectedLanguages,
+        categories: selectedCategories,
+        pricePerMinuteCoins: parseInt(selectedRate),
+      });
+      setError(null);
+      navigation.navigate('HostDashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to submit application');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Become a Host" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Header title="Become a Host" onBack={() => navigation.goBack()} />
       <Screen>
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
         <View style={styles.hostHero}><Text style={styles.hostHeroTitle}>Share your voice & earn</Text><Text style={styles.hostHeroText}>Build a community through thoughtful 1:1 conversations.</Text></View>
         <Text style={styles.sectionTitleBlock}>Preferred Languages</Text>
-        <View style={styles.chipWrap}><Pill label="Hindi" active /><Pill label="English" active /><Pill label="+ Add" /></View>
+        <View style={styles.chipWrap}>
+          {selectedLanguages.map(lang => (
+            <Pill key={lang} label={lang} active onPress={() => setSelectedLanguages(selectedLanguages.filter(l => l !== lang))} />
+          ))}
+          <Pill label="+ Add" />
+        </View>
         <Text style={styles.sectionTitleBlock}>Topics You Enjoy</Text>
-        <View style={styles.chipWrap}><Pill label="Life advice" active /><Pill label="Music" /><Pill label="Career" active /><Pill label="+ Add" /></View>
+        <View style={styles.chipWrap}>
+          {categories.map(cat => (
+            <Pill 
+              key={cat.id} 
+              label={cat.name} 
+              active={selectedCategories.includes(cat.id)} 
+              onPress={() => {
+                setSelectedCategories(selectedCategories.includes(cat.id)
+                  ? selectedCategories.filter(id => id !== cat.id)
+                  : [...selectedCategories, cat.id]
+                );
+              }}
+            />
+          ))}
+        </View>
         <Text style={styles.sectionTitleBlock}>Requested Call Rate</Text>
-        <View style={styles.rateOptions}>{['Free', '₹8/m', '₹10/m', '₹15/m'].map(rate => <TouchableOpacity key={rate} onPress={() => setSelectedRate(rate)} style={[styles.rateOption, selectedRate === rate && styles.rateOptionActive]}><Text style={[styles.rateOptionText, selectedRate === rate && styles.rateOptionTextActive]}>{rate}</Text></TouchableOpacity>)}</View>
-        <PrimaryButton label="Submit for Review" onPress={() => navigation.navigate('HostDashboard')} />
+        <View style={styles.rateOptions}>
+          {['0', '8', '10', '15'].map(rate => (
+            <TouchableOpacity key={rate} onPress={() => setSelectedRate(rate)} style={[styles.rateOption, selectedRate === rate && styles.rateOptionActive]}>
+              <Text style={[styles.rateOptionText, selectedRate === rate && styles.rateOptionTextActive]}>{rate === '0' ? 'Free' : `₹${rate}/m`}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+        <PrimaryButton label={submitting ? 'Submitting...' : 'Submit for Review'} onPress={handleSubmit} disabled={submitting} />
       </Screen>
     </View>
   );
 }
 
 export function HostDashboardScreen({navigation}: ScreenProps) {
+  const [loading, setLoading] = useState(true);
   const [online, setOnline] = useState(true);
+  const [hostData, setHostData] = useState<DiscoverHost | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getListenerMe();
+        setHostData(data);
+        setOnline(data.isOnline ?? true);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load dashboard');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const handleToggleOnline = async (newStatus: boolean) => {
+    setOnline(newStatus);
+    try {
+      await updateListenerOnlineStatus(newStatus);
+      setError(null);
+    } catch (err) {
+      setOnline(!newStatus);
+      setError(err instanceof Error ? err.message : 'Failed to update status');
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Host Dashboard" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Header title="Host Dashboard" onBack={() => navigation.goBack()} right={<View style={[styles.connectedPill, online && {backgroundColor: Colors.successContainer}]}><View style={styles.liveDot} /><Text numberOfLines={1} style={styles.connectedText}>{online ? 'Online' : 'Offline'}</Text></View>} />
       <Screen>
-        <View style={styles.hostStatusCard}><View style={styles.hostStatusRow}><View><Text style={styles.hostStatusTitle}>Accepting Voice Calls</Text><Text style={styles.hostStatusText}>Visible in Explore & Random Match</Text></View><TouchableOpacity onPress={() => setOnline(value => !value)} style={[styles.toggle, online && styles.toggleActive]}><View style={[styles.toggleKnob, online && styles.toggleKnobActive]} /></TouchableOpacity></View><View style={styles.currentRateRow}><View><Text style={styles.hostStatusText}>Your current rate</Text><Text style={styles.currentRate}>₹10/min</Text></View><Pill label="Edit Rate" /></View></View>
-        <View style={styles.hostMetricGrid}><View style={styles.hostMetric}><Text style={styles.hostMetricLabel}>Today's Earnings</Text><Text style={styles.hostMetricAmber}>₹420</Text><Text style={styles.hostMetricText}>Demo • +18% vs avg</Text></View><View style={styles.hostMetric}><Text style={styles.hostMetricLabel}>Calls Today</Text><Text style={styles.hostMetricValue}>6</Text><Text style={styles.hostMetricText}>42 mins total</Text></View></View>
-        <View style={styles.availableCard}><View><Text style={styles.hostStatusText}>Available Balance</Text><Text style={styles.availableAmount}>₹1,840.00</Text></View><View style={styles.availableActions}><Pill label="Earnings" onPress={() => navigation.navigate('HostEarnings')} /><Pill label="Withdraw" accent onPress={() => navigation.navigate('HostWithdrawal')} /></View></View>
-        <Text style={styles.sectionTitleBlock}>Recent Hosted Calls</Text>
-        {[['Ananya Sharma', '+₹120'], ['Rohan Verma', '+₹80'], ['Kavya Nair', '+₹150']].map(([name, amount]) => <View key={name} style={styles.earningsRow}><Text style={styles.earningsName}>{name}</Text><Text style={styles.earningsAmount}>{amount}</Text></View>)}
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        <View style={styles.hostStatusCard}>
+          <View style={styles.hostStatusRow}>
+            <View>
+              <Text style={styles.hostStatusTitle}>Accepting Voice Calls</Text>
+              <Text style={styles.hostStatusText}>Visible in Explore & Random Match</Text>
+            </View>
+            <TouchableOpacity onPress={() => handleToggleOnline(!online)} style={[styles.toggle, online && styles.toggleActive]}>
+              <View style={[styles.toggleKnob, online && styles.toggleKnobActive]} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.currentRateRow}>
+            <View>
+              <Text style={styles.hostStatusText}>Your current rate</Text>
+              <Text style={styles.currentRate}>₹{hostData?.pricePerMinuteCoins}/min</Text>
+            </View>
+            <Pill label="Edit Rate" />
+          </View>
+        </View>
+        <View style={styles.hostMetricGrid}>
+          <View style={styles.hostMetric}>
+            <Text style={styles.hostMetricLabel}>Rating</Text>
+            <Text style={styles.hostMetricAmber}>{hostData?.ratingAvg?.toFixed(1) || '0.0'}</Text>
+            <Text style={styles.hostMetricText}>{hostData?.totalReviews || 0} reviews</Text>
+          </View>
+          <View style={styles.hostMetric}>
+            <Text style={styles.hostMetricLabel}>Calls</Text>
+            <Text style={styles.hostMetricValue}>{hostData?.totalCallsCompleted || 0}</Text>
+            <Text style={styles.hostMetricText}>completed</Text>
+          </View>
+        </View>
+        <View style={styles.availableCard}>
+          <View>
+            <Text style={styles.hostStatusText}>Available Balance</Text>
+            <Text style={styles.availableAmount}>₹0.00</Text>
+          </View>
+          <View style={styles.availableActions}>
+            <Pill label="Earnings" onPress={() => navigation.navigate('HostEarnings')} />
+            <Pill label="Withdraw" accent onPress={() => navigation.navigate('HostWithdrawal')} />
+          </View>
+        </View>
+        <Text style={styles.sectionTitleBlock}>Languages</Text>
+        <View style={styles.chipWrap}>
+          {hostData?.languages?.map(lang => (
+            <Pill key={lang} label={lang} active />
+          ))}
+        </View>
       </Screen>
     </View>
   );
@@ -1056,39 +1315,192 @@ export function HostEarningsScreen({navigation}: ScreenProps) {
 }
 
 export function HostWithdrawalScreen({navigation}: ScreenProps) {
+  const [loading, setLoading] = useState(true);
   const [amount, setAmount] = useState('1000');
-  const [method, setMethod] = useState('Bank');
+  const [method, setMethod] = useState<'Bank' | 'UPI'>('Bank');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [balanceData, setBalanceData] = useState<{totalEarnings: number; availableBalance: number; pendingBalance: number} | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getPayouts();
+        setBalanceData(data);
+        setAmount(data.availableBalance.toString());
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load balance');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  const handleRequestPayout = async () => {
+    if (!amount || parseInt(amount) <= 0) {
+      setError('Please enter valid amount');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await requestPayout({
+        amount: parseInt(amount),
+        method,
+      });
+      setError(null);
+      navigation.goBack();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to request payout');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Withdraw Earnings" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  const availableForWithdrawal = balanceData?.availableBalance || 0;
+
   return (
     <View style={styles.screen}>
       <Header title="Withdraw Earnings" onBack={() => navigation.goBack()} />
       <Screen>
-        <View style={styles.balanceCard}><Text style={styles.balanceLabel}>Available for withdrawal</Text><Text style={styles.balanceAmount}>₹1,840.00</Text></View>
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        <View style={styles.balanceCard}>
+          <Text style={styles.balanceLabel}>Available for withdrawal</Text>
+          <Text style={styles.balanceAmount}>₹{availableForWithdrawal.toFixed(2)}</Text>
+        </View>
         <Text style={styles.inputLabel}>Amount to Withdraw (INR)</Text>
-        <TextInput value={`₹${amount}`} onChangeText={text => setAmount(text.replace(/\D/g, '').slice(0, 5))} keyboardType="number-pad" style={styles.withdrawInput} />
-        <View style={styles.withdrawChips}>{['500', '1000', '1840'].map(value => <Pill key={value} label={value === '1840' ? 'All ₹1,840' : `₹${value}`} active={amount === value} onPress={() => setAmount(value)} />)}</View>
+        <TextInput 
+          value={amount} 
+          onChangeText={text => setAmount(text.replace(/\D/g, '').slice(0, 10))} 
+          keyboardType="number-pad" 
+          style={styles.withdrawInput}
+          editable={!submitting}
+        />
+        <View style={styles.withdrawChips}>
+          {['500', '1000', availableForWithdrawal.toString()].map(value => (
+            <Pill 
+              key={value} 
+              label={value === availableForWithdrawal.toString() ? `All ₹${value}` : `₹${value}`} 
+              active={amount === value} 
+              onPress={() => setAmount(value)} 
+            />
+          ))}
+        </View>
         <Text style={styles.sectionTitleBlock}>Payout Method</Text>
-        {['Bank', 'UPI'].map(item => <TouchableOpacity key={item} onPress={() => setMethod(item)} style={[styles.methodCard, method === item && styles.methodCardActive]}><View style={styles.radioOuter}>{method === item && <View style={styles.radioInner} />}</View><Text style={styles.methodTitle}>{item === 'Bank' ? 'HDFC Bank •••• 4821' : 'UPI • aarohi@okhdfc'}</Text></TouchableOpacity>)}
-        <View style={styles.withdrawSummary}><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Withdrawal</Text><Text style={styles.summaryValue}>{`₹${amount}.00`}</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>Processing fee</Text><Text style={styles.summarySuccess}>₹0.00</Text></View><View style={styles.summaryRow}><Text style={styles.summaryLabel}>You receive</Text><Text style={styles.summaryAccent}>{`₹${amount}.00`}</Text></View></View>
-        <PrimaryButton label={`Confirm Withdrawal ₹${amount}`} onPress={() => navigation.goBack()} />
+        {(['Bank', 'UPI'] as const).map(item => (
+          <TouchableOpacity 
+            key={item} 
+            onPress={() => setMethod(item)} 
+            style={[styles.methodCard, method === item && styles.methodCardActive]}
+            disabled={submitting}
+          >
+            <View style={styles.radioOuter}>
+              {method === item && <View style={styles.radioInner} />}
+            </View>
+            <Text style={styles.methodTitle}>
+              {item === 'Bank' ? 'HDFC Bank •••• 4821' : 'UPI • user@okhdfc'}
+            </Text>
+          </TouchableOpacity>
+        ))}
+        <View style={styles.withdrawSummary}>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Withdrawal</Text>
+            <Text style={styles.summaryValue}>{`₹${amount}.00`}</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Processing fee</Text>
+            <Text style={styles.summarySuccess}>₹0.00</Text>
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>You receive</Text>
+            <Text style={styles.summaryAccent}>{`₹${amount}.00`}</Text>
+          </View>
+        </View>
+        <PrimaryButton 
+          label={submitting ? 'Requesting...' : `Confirm Withdrawal ₹${amount}`} 
+          onPress={handleRequestPayout} 
+          disabled={submitting}
+        />
       </Screen>
     </View>
   );
 }
 
 export function SettingsSafetyScreen({navigation}: ScreenProps) {
-  const [toggle, setToggle] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [blockedUsers, setBlockedUsers] = useState<{userId: string; nickname: string; reason?: string}[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await getBlockedUsers();
+        setBlockedUsers(data);
+        setLoading(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load block list');
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) {
+    return (
+      <View style={styles.screen}>
+        <Header title="Settings & Safety" onBack={() => navigation.goBack()} />
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.screen}>
       <Header title="Settings & Safety" onBack={() => navigation.goBack()} />
       <Screen>
-        <Text style={styles.settingsSectionLabel}>Privacy & Calls</Text>
-        {[['Show online status', true], ['Allow voice calls', true], ['Allow chat requests', false]].map(([label, initial]) => (
-          <View key={String(label)} style={styles.settingsRow}><View><Text style={styles.settingsRowText}>{label}</Text></View><TouchableOpacity onPress={() => setToggle(value => !value)} style={[styles.toggle, toggle === initial && styles.toggleActive]}><View style={[styles.toggleKnob, toggle === initial && styles.toggleKnobActive]} /></TouchableOpacity></View>
-        ))}
+        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
         <Text style={styles.settingsSectionLabel}>Safety & Moderation</Text>
-        {[['Block List', 'Manage blocked users'], ['Report History', 'View submitted reports'], ['Safety Center', 'Read community guidelines']].map(([label, detail]) => (
-          <TouchableOpacity key={label} style={styles.settingsDetailRow}><View><Text style={styles.settingsRowText}>{label}</Text><Text style={styles.settingsDetailText}>{detail}</Text></View><Text style={styles.settingsChevron}>›</Text></TouchableOpacity>
-        ))}
+        <TouchableOpacity style={styles.settingsDetailRow}>
+          <View>
+            <Text style={styles.settingsRowText}>Block List</Text>
+            <Text style={styles.settingsDetailText}>{blockedUsers.length} blocked user{blockedUsers.length !== 1 ? 's' : ''}</Text>
+          </View>
+          <Text style={styles.settingsChevron}>›</Text>
+        </TouchableOpacity>
+        {blockedUsers.length > 0 && (
+          <View style={{marginTop: 12}}>
+            {blockedUsers.slice(0, 3).map(user => (
+              <View key={user.userId} style={styles.earningsRow}>
+                <Text style={styles.earningsName}>{user.nickname}</Text>
+                <Text style={styles.settingsDetailText}>{user.reason || 'Blocked'}</Text>
+              </View>
+            ))}
+            {blockedUsers.length > 3 && (
+              <Text style={styles.settingsDetailText}>+ {blockedUsers.length - 3} more</Text>
+            )}
+          </View>
+        )}
+        <TouchableOpacity style={styles.settingsDetailRow}>
+          <View>
+            <Text style={styles.settingsRowText}>Report History</Text>
+            <Text style={styles.settingsDetailText}>View submitted reports</Text>
+          </View>
+          <Text style={styles.settingsChevron}>›</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.settingsDetailRow}>
+          <View>
+            <Text style={styles.settingsRowText}>Safety Center</Text>
+            <Text style={styles.settingsDetailText}>Read community guidelines</Text>
+          </View>
+          <Text style={styles.settingsChevron}>›</Text>
+        </TouchableOpacity>
       </Screen>
     </View>
   );
