@@ -4,7 +4,7 @@
 
 | Project/check | Result | Scope and limitation |
 |---|---|---|
-| Mobile TypeScript | `npx tsc --noEmit` passed after wiring ExploreScreen, UserProfileScreen, PersonProfileScreen, RecentCallsScreen, and WalletRechargeScreen | Static TypeScript only; does not execute screens or prove API/backend compatibility. All five screens now fetch real data from backend. |
+| Mobile TypeScript | `npx tsc --noEmit` passed after wiring EditProfileScreen, BecomeAHostScreen, HostDashboardScreen, HostWithdrawalScreen, SettingsSafetyScreen, and VoiceRoomsScreen | Static TypeScript only; does not execute screens or prove API/backend compatibility. All 11 screens now fetch real data from backend. |
 | Auth/session bootstrap | Mobile type-check passed after adding secure access-token validation, refresh-token rotation and retryable startup errors | No automated Keychain/API behavior test or live backend journey was run. |
 | Backend Gradle suite | `.\gradlew.bat test --no-daemon` passed in the preceding integration milestone | 19 tests were reported at the first successful run, then payment HMAC coverage was added and the suite passed again. Unit/controller tests do not represent provider sandbox or full PostgreSQL E2E. |
 | Mobile app build/device | Not run | No APK/device journey was executed during the audit. |
@@ -19,7 +19,11 @@ No mobile-to-backend journey is currently verified from the active app entry poi
 | Journey | Status | Missing verification |
 |---|---|---|
 | OTP send → six-digit verify → session restore | Not E2E verified | Active route API calls, session refresh/revocation, expiry/lockout through running API |
-| Discover → host profile/privacy → call initiate | Not E2E verified | Active UI integration wired; ExploreScreen fetches categories and hosts, PersonProfileScreen fetches listener profile; real call initiation still missing |
+| Discover → host profile/privacy → call initiate | Not E2E verified | Active UI integration fully wired; ExploreScreen fetches categories and hosts, PersonProfileScreen fetches listener profile; real call initiation still missing |
+| Host becomes available | Not E2E verified | BecomeAHostScreen now submits application, HostDashboardScreen fetches profile and toggles online status, real listener availability queue missing |
+| Host accepts earnings/payout | Not E2E verified | HostWithdrawalScreen now fetches available balance and submits payout requests; real earnings calculation and concurrent payout reconciliation missing |
+| User manages safety | Not E2E verified | SettingsSafetyScreen now fetches and displays block list; real block/report actions and effects missing |
+| Join voice room | Not E2E verified | VoiceRoomsScreen now fetches live rooms; real room join/participant management missing |
 | Host accepts → Agora connects → call settles once | Not E2E verified | Active RTC UI, real Agora credentials/provider event authority, DB concurrency and reconciliation |
 | Wallet order → verified capture → exactly one credit | Not E2E verified | Client checkout integration wired (WalletRechargeScreen fetches packages and displays Razorpay placeholder); real payment/webhook verification still missing |
 | Message send → other participant retrieves | Not E2E verified | Active chat client, participant auth/privacy/block and persisted data journey |
