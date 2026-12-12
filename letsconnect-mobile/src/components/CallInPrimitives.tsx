@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   Image,
-  ImageSourcePropType,
   Pressable,
   StyleSheet,
   Text,
@@ -9,7 +8,12 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
+import LinearGradient from 'react-native-linear-gradient';
 import {Colors} from '../theme/colors';
+import {withFonts} from '../theme/typography';
+import {Icon, IconName} from './Icon';
+import {avatarInitial, resolvePhotoUri} from '../privacy/avatarPrivacy';
+import {usePrivacy} from '../privacy/PrivacyContext';
 import {useResponsive} from '../theme/responsive';
 
 export function CircleButton({
@@ -20,7 +24,7 @@ export function CircleButton({
   onPress,
 }: {
   label: string;
-  symbol: string;
+  symbol: IconName;
   active?: boolean;
   danger?: boolean;
   onPress?: () => void;
@@ -37,7 +41,7 @@ export function CircleButton({
           active && styles.controlCircleActive,
           danger && styles.controlCircleDanger,
         ]}>
-        <Text style={[styles.controlSymbol, danger && styles.controlSymbolDanger]}>{symbol}</Text>
+        <Icon name={symbol} size={26} color={Colors.textPrimary} />
       </View>
       <Text style={styles.controlLabel}>{label}</Text>
     </Pressable>
@@ -46,36 +50,47 @@ export function CircleButton({
 
 export function Avatar({
   uri,
+  nickname,
   size,
   online,
   border = true,
+  photoHidden,
 }: {
-  uri?: string | ImageSourcePropType;
+  uri?: string;
+  nickname?: string;
   size: number;
   online?: boolean;
   border?: boolean;
+  /** True when the API reports that this person hides their photo. */
+  photoHidden?: boolean;
 }) {
-  const fallback = 'https://i.pravatar.cc/300';
-  const [imageFailed, setImageFailed] = React.useState(false);
+  const {hidePhotos} = usePrivacy();
+  const photoUri = resolvePhotoUri(uri, {hidePhotosOnDevice: hidePhotos, hiddenByOwner: photoHidden});
+  const [failedUri, setFailedUri] = React.useState<string | undefined>(undefined);
+  const showImage = photoUri !== undefined && failedUri !== photoUri;
   return (
     <View
+      accessible
+      accessibilityLabel={nickname ? `${nickname} avatar` : 'Avatar'}
       style={[
         styles.avatarFrame,
         {width: size, height: size, borderRadius: size / 2},
         border && styles.avatarBorder,
       ]}>
-      {!uri || imageFailed ? (
-        <View style={[styles.avatarFallback, {borderRadius: size / 2}]}>
-          <Text style={[styles.avatarFallbackText, {fontSize: Math.max(12, size * 0.32)}]}>C</Text>
-        </View>
-      ) : (
+      {showImage ? (
         <Image
           accessibilityIgnoresInvertColors
-          source={typeof uri === 'string' ? {uri: uri || fallback} : uri}
-          onError={() => setImageFailed(true)}
+          source={{uri: photoUri}}
+          onError={() => setFailedUri(photoUri)}
           style={{width: '100%', height: '100%', borderRadius: size / 2}}
           resizeMode="cover"
         />
+      ) : (
+        <View style={[styles.avatarFallback, {borderRadius: size / 2}]}>
+          <Text style={[styles.avatarFallbackText, {fontSize: Math.max(12, size * 0.4)}]} maxFontSizeMultiplier={1}>
+            {avatarInitial(nickname)}
+          </Text>
+        </View>
       )}
       {online !== undefined && (
         <View
@@ -140,7 +155,7 @@ export function Header({
           accessibilityLabel="Go back"
           onPress={onBack}
           style={styles.backButton}>
-          <Text style={styles.backText}>←</Text>
+          <Icon name="arrow-back" size={22} />
         </TouchableOpacity>
       ) : (
         <View style={styles.headerSpacer} />
@@ -159,11 +174,14 @@ export function PrimaryButton({
   onPress,
   style,
   disabled,
+  gradient,
 }: {
   label: string;
   onPress?: () => void;
   style?: ViewStyle;
   disabled?: boolean;
+  /** Stitch login CTA gradient (pink to violet to blue). */
+  gradient?: boolean;
 }) {
   return (
     <TouchableOpacity
@@ -172,13 +190,21 @@ export function PrimaryButton({
       disabled={disabled}
       onPress={onPress}
       activeOpacity={0.85}
-      style={[styles.primaryButton, disabled && styles.disabledButton, style]}>
+      style={[styles.primaryButton, gradient && styles.gradientButton, disabled && styles.disabledButton, style]}>
+      {gradient && (
+        <LinearGradient
+          colors={['#D91670', '#7C3AED', '#0284C7']}
+          start={{x: 0, y: 0}}
+          end={{x: 1, y: 0}}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
       <Text style={styles.primaryButtonText}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(withFonts({
   avatarFrame: {overflow: 'visible'},
   avatarBorder: {borderWidth: 2, borderColor: Colors.secondary},
   avatarFallback: {
@@ -261,4 +287,5 @@ const styles = StyleSheet.create({
   controlSymbol: {color: Colors.textPrimary, fontSize: 20, fontWeight: '800'},
   controlSymbolDanger: {color: Colors.onPrimary},
   controlLabel: {color: Colors.textSecondary, fontSize: 12, fontWeight: '700'},
-});
+  gradientButton: {overflow: 'hidden', backgroundColor: Colors.tertiary},
+}));

@@ -4,6 +4,7 @@ import {NavigationContainer, DefaultTheme} from '@react-navigation/native';
 import {createStackNavigator} from '@react-navigation/stack';
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
 import {Colors} from './src/theme/colors';
+import {PrivacyProvider} from './src/privacy/PrivacyContext';
 import {restoreSession} from './src/api/client';
 import {
   ActiveVoiceCallScreen,
@@ -29,18 +30,20 @@ import {
   WalletRechargeScreen,
 } from './src/screens/CallInScreens';
 
+export type ProfileTargetParams = {userId: string; nickname?: string};
+
 export type RootStackParamList = {
   Login: undefined;
   PreviewGallery: undefined;
   Explore: undefined;
   Wallet: undefined;
   Chats: undefined;
-  Chat: undefined;
+  Chat: ProfileTargetParams;
   UserProfile: undefined;
   EditProfile: undefined;
-  PersonProfile: undefined;
+  PersonProfile: ProfileTargetParams;
   RandomMatch: undefined;
-  OutgoingCall: undefined;
+  OutgoingCall: ProfileTargetParams;
   IncomingCall: undefined;
   ActiveCall: undefined;
   RecentCalls: undefined;
@@ -95,6 +98,7 @@ export default function App(): React.JSX.Element {
 
   return (
     <SafeAreaProvider>
+      <PrivacyProvider>
       <StatusBar
         translucent={false}
         backgroundColor={Colors.background}
@@ -166,6 +170,7 @@ export default function App(): React.JSX.Element {
           </SafeAreaView>
         </NavigationContainer>
       )}
+      </PrivacyProvider>
     </SafeAreaProvider>
   );
 }

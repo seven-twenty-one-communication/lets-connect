@@ -1,16 +1,20 @@
 import React, {useEffect, useState} from 'react';
 import {
   ActivityIndicator,
+  FlatList,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import {StackNavigationProp} from '@react-navigation/stack';
+import type {RouteProp} from '@react-navigation/native';
 import type {RootStackParamList} from '../../App';
 import {Avatar, CircleButton, Header, Pill, PrimaryButton} from '../components/CallInPrimitives';
 import {
@@ -22,28 +26,63 @@ import {
   updateProfile,
   getCoinPackages,
   getCallHistory,
-  submitCallReview,
   getWalletBalance,
   getListenerProfile,
   applyAsHost,
   getListenerMe,
   updateListenerOnlineStatus,
-  getPayouts,
+  getMyPayouts,
   requestPayout,
   getBlockedUsers,
+  getSettings,
+  updateSettings,
+  getConversations,
+  markChatRead,
+  PrivacySettings,
+  Conversation,
+  initiateCall,
+  acceptCall,
+  rejectCall,
+  endCall,
+  getCallStatus,
+  confirmCallAudio,
+  getIncomingCalls,
+  createPaymentOrder,
+  verifyPaymentOrder,
+  startRandomMatch,
+  getRandomMatchStatus,
+  cancelRandomMatch,
+  blockUser,
+  reportUser,
+  unblockUser,
+  deleteMyAccount,
+  clearAccessToken,
+  type BlockedUser,
+  type ChatMessage,
+  getChatMessages,
+  sendChatMessage,
   getVoiceRooms,
   type Category,
+  type CallToken,
   type DiscoverHost,
+  type IncomingCall,
   type MeProfile,
   type CoinPackage,
   type CallHistoryItem,
   type WalletBalance,
 } from '../api/client';
+import {startAudioCallSession, type AudioEngineSession} from '../services/audioEngine';
 import {Colors} from '../theme/colors';
+import LinearGradient from 'react-native-linear-gradient';
+import {withFonts} from '../theme/typography';
+import {Icon, IconName} from '../components/Icon';
+import {usePrivacy} from '../privacy/PrivacyContext';
+import {describeTargetError, resolveTarget} from '../utils/identity';
 import {useResponsive} from '../theme/responsive';
 
 type Nav = StackNavigationProp<RootStackParamList>;
 type ScreenProps = {navigation: Nav};
+type TargetScreenProps<T extends keyof RootStackParamList> = {navigation: Nav; route: RouteProp<RootStackParamList, T>};
 
 const previewRoutes: Array<{route: keyof RootStackParamList; title: string; group: string}> = [
   {route: 'Login', title: 'Login', group: 'Account'},
@@ -68,14 +107,14 @@ const previewRoutes: Array<{route: keyof RootStackParamList; title: string; grou
   {route: 'HostWithdrawal', title: 'Host Withdrawal', group: 'Profile & Host'},
 ];
 
-const photos = {
-  aarohi: 'https://lh3.googleusercontent.com/aida/ALJJyrApMG4j_2qP9bdOh151ghDYmDCGdZqoFFov7PbZjA41ekgdzNSj0-uTaJBjM76u1rOLvqP4Pr0CAlLR69Ags45D7HUL5TXe4q8RP1MzXdzBZnr4LRsvxkGb4QSY1QAQUd7BaecM2UfHKLS40DLZQtS0I96oF9Kk3bYubIj4ah0boBsINX06zvVN-hijVk_Yd3g58T2f35Z_SJg72Ntwzkw4YIjH7vXNy3X3oQEnyUmIsYrRQe04',
-  ananya: 'https://lh3.googleusercontent.com/aida/ALJJyrAaUvC4u-lUrja0O6gubE2LSiuXJaGN248v9dG2ieILJbxJj3jFJeEOq70IOyt2ESTmnK17tyijM0ktdKvpjKZxBwqIN_Xv8JnmNbwafsa60nFPKkieAgBEXygwiOV1NMO18rRYQXXgGBvMVOEGcwL1zvVN-hijVk_Yd3g58T2f35Z_SJg72Ntwzkw4YIjH7vXNy3X3oQEnyUmIsYrRQe04',
-  rohan: 'https://lh3.googleusercontent.com/aida/ALJJyrCRnUuo3aPuOTE1XG0cQR7bXuTKHjSWnLCLPXEH_DI7fpj96P0EYBYpYHAioDhS6FN915h2ATj8tr6wxJau_z1otH1QJQsmKCaznVB5fOZ87qGObIx9hu1zVuD6RfQG7RhGKcfuZcBESxff2NtbJZ-zqOWwy69PhaNA9qsJo-5vM75quVmzdd2afF4OL5o0A-CaEV_5SuNRvx-q_5l82h275RtBMgYJwS7EjsHPuLIlD0eHHqg',
-  kavya: 'https://lh3.googleusercontent.com/aida/ALJJyrDZbK5iRcMxkgxhP9ITuJ83Xn2dubbxUSYhv_h4MlJSu9aVN5PlELNx63WkMhX40k1dgwQonWCQVG2ScG2SxyVjeJOAf0rRcnEv7-nz2OQjwNmdVkMN4h7KRojGdThNVMCyzAyMPJRPlmpYFEIn9Rg1tOnO8K1PeW96fcn-ytlOIe-aAGSvxFtE1qL65th8wKrNXlnznP-V24_LMWQYtinkZ-RpYtr0x5w',
-  vikram: 'https://lh3.googleusercontent.com/aida/ALJJyrBvBLs6-VC1mKDbMlRvPL6qjAuFsUzGVFllGLUE1jBvFa-oE9QHqZzln3-ifvLt3-U6fVa16XkBF6d-eWc8aMdkvoU--RaaxIoLMDkYI5u4usdlkhiY9hcbO-1WDTU6Qp5ZqhhxmKuGEVYl_4tS0KeOApAluV1xlZYVx9Gdv0KHQVMSZ2Wa0FaLJh16YZ8vX0qTC3ZYRMG8ZbZuSuys-M9Y8aj1gkD9gVixP4yjHBJAoNb',
-  priya: 'https://lh3.googleusercontent.com/aida/ALJJyrA6V1Zm_6JnwDUZ61DHNuKh3vybL5mriAAyjd1-2NyiBTL2XywAgUbg_zPb-mRHapzYjfK0XKmsx1-lg91Dx0Cv2qycRSAmpuxfJDMB8iXTnKpkTv38EDiDRenOrr-5u1mPbrNELzcZx7h-ewr4BYvQ-P4yYGC9Ifb6BtmpFsnvuHfWtrW0D-hraxZOWJ4OvvEszV8Two5NGWcaHRzEbhaUT7fgIXUq7hZljKp6NPGHnIhqqSM',
-};
+function openPreviewRoute(navigation: Nav, route: keyof RootStackParamList) {
+  // Routes that need a person ID open without one so the graceful missing-ID state is shown.
+  if (route === 'PersonProfile' || route === 'OutgoingCall' || route === 'Chat') {
+    navigation.navigate(route, {userId: ''});
+  } else {
+    navigation.navigate(route);
+  }
+}
 
 function Screen({children, scroll = true}: {children: React.ReactNode; scroll?: boolean}) {
   const {contentWidth, pagePadding} = useResponsive();
@@ -104,26 +143,26 @@ function Screen({children, scroll = true}: {children: React.ReactNode; scroll?: 
 
 function BottomNav({navigation, active}: {navigation: Nav; active: 'Explore' | 'Chats' | 'Rooms' | 'Profile'}) {
   const {contentWidth} = useResponsive();
-  const items: Array<{key: 'Explore' | 'Chats' | 'Rooms' | 'Profile'; label: string; symbol: string}> = [
-    {key: 'Explore', label: 'Explore', symbol: '⌂'},
-    {key: 'Chats', label: 'Chats', symbol: '◯'},
-    {key: 'Rooms', label: 'Rooms', symbol: '◉'},
-    {key: 'Profile', label: 'Profile', symbol: '●'},
+  const items: Array<{key: 'Explore' | 'Chats' | 'Rooms' | 'Profile'; label: string; symbol: IconName}> = [
+    {key: 'Explore', label: 'Explore', symbol: 'explore'},
+    {key: 'Rooms', label: 'Rooms', symbol: 'groups'},
+    {key: 'Chats', label: 'Chats', symbol: 'chat-bubble-outline'},
+    {key: 'Profile', label: 'Profile', symbol: 'person'},
   ];
   return (
     <View style={[styles.bottomNav, {maxWidth: contentWidth, width: '100%', alignSelf: 'center'}]}>
       {items.map(item => {
         const selected = item.key === active;
-        const route = item.key === 'Explore' ? 'Explore' : item.key === 'Chats' ? 'Chats' : item.key === 'Rooms' ? 'VoiceRooms' : 'UserProfile';
+        const route: 'Explore' | 'Chats' | 'VoiceRooms' | 'UserProfile' = item.key === 'Explore' ? 'Explore' : item.key === 'Chats' ? 'Chats' : item.key === 'Rooms' ? 'VoiceRooms' : 'UserProfile';
         return (
           <TouchableOpacity
             key={item.key}
             accessibilityRole="tab"
             accessibilityState={{selected}}
-            onPress={() => navigation.navigate(route as keyof RootStackParamList)}
+            onPress={() => navigation.navigate(route)}
             style={styles.bottomNavItem}>
             <View style={[styles.bottomNavIcon, selected && styles.bottomNavIconActive]}>
-              <Text style={[styles.bottomNavSymbol, selected && styles.bottomNavSymbolActive]}>{item.symbol}</Text>
+              <Icon name={item.symbol} size={24} color={selected ? Colors.secondary : Colors.textSecondary} />
             </View>
             <Text style={[styles.bottomNavText, selected && styles.bottomNavTextActive]}>{item.label}</Text>
           </TouchableOpacity>
@@ -151,10 +190,10 @@ export function PreviewGalleryScreen({navigation}: ScreenProps) {
                   accessibilityRole="button"
                   accessibilityLabel={`Preview ${item.title}`}
                   key={item.route}
-                  onPress={() => navigation.navigate(item.route)}
+                  onPress={() => openPreviewRoute(navigation, item.route)}
                   style={styles.galleryRow}>
                   <Text style={styles.galleryRowTitle}>{item.title}</Text>
-                  <Text style={styles.galleryChevron}>›</Text>
+                  <Icon name="chevron-right" size={22} color={Colors.textSecondary} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -242,6 +281,7 @@ export function LoginScreen({navigation}: ScreenProps) {
               </View>
               <PrimaryButton
                 label={isSubmitting ? 'Sending…' : 'Send OTP'}
+                gradient
                 disabled={!valid || isSubmitting}
                 onPress={handleSendOtp}
               />
@@ -268,6 +308,7 @@ export function LoginScreen({navigation}: ScreenProps) {
               </View>
               <PrimaryButton
                 label={isSubmitting ? 'Verifying…' : 'Verify & Enter'}
+                gradient
                 disabled={otp.length !== 6 || isSubmitting}
                 onPress={handleVerifyOtp}
               />
@@ -276,7 +317,7 @@ export function LoginScreen({navigation}: ScreenProps) {
               </TouchableOpacity>
             </>
           )}
-          <View style={styles.privacyNote}><Text style={styles.privacyIcon}>✓</Text><Text style={styles.privacyText}>Your number is never shared. You connect using an avatar.</Text></View>
+          <View style={styles.privacyNote}><Icon name="verified-user" size={18} color={Colors.success} /><Text style={styles.privacyText}>Your number is never shared. You connect using an avatar.</Text></View>
           <View style={styles.divider}><View style={styles.dividerLine} /><Text style={styles.dividerText}>or</Text><View style={styles.dividerLine} /></View>
           <TouchableOpacity style={styles.googleButton}><Text style={styles.googleIcon}>G</Text><Text style={styles.googleText}>Continue with Google</Text></TouchableOpacity>
         </View>
@@ -286,68 +327,6 @@ export function LoginScreen({navigation}: ScreenProps) {
     </KeyboardAvoidingView>
   );
 }
-
-const people = [
-  {
-    name: 'Ananya Sharma',
-    age: 24,
-    photo: photos.ananya,
-    rate: '₹12/min',
-    language: 'Hindi • English',
-    rating: '4.9',
-    reviews: 184,
-    bio: 'Always up for late-night chai chats, indie music, and honest talks.',
-    categories: ['Friendship', 'Late Night Talks'],
-    matches: ['Friendship', 'Emotional Support', 'Late Night Talks'],
-  },
-  {
-    name: 'Rohan Deshmukh',
-    age: 27,
-    photo: photos.rohan,
-    rate: 'Free',
-    language: 'Marathi • Hindi • English',
-    rating: '4.8',
-    reviews: 96,
-    bio: 'Cricket, Bollywood memes, and chill evening conversations.',
-    categories: ['Fun & Entertainment', 'General'],
-    matches: ['Friendship', 'Fun & Entertainment', 'General Conversations'],
-  },
-  {
-    name: 'Kavya Nair',
-    age: 26,
-    photo: photos.kavya,
-    rate: '₹10/min',
-    language: 'Malayalam • English • Hindi',
-    rating: '4.9',
-    reviews: 240,
-    bio: 'Friendly listener for relationship stories, travel, and life updates.',
-    categories: ['Relationship', 'Marriage Talks'],
-    matches: ['Relationship', 'Marriage Talks', 'Emotional Support'],
-  },
-  {
-    name: 'Vikram Malhotra',
-    age: 28,
-    photo: photos.vikram,
-    rate: '₹15/min',
-    language: 'Hindi • Punjabi • English',
-    rating: '4.7',
-    reviews: 112,
-    bio: 'Always happy to talk about everyday life and new ideas.',
-    categories: ['General', 'Friendship'],
-    matches: ['General Conversations', 'Friendship', 'Relationship'],
-  },
-];
-
-const exploreCategories = [
-  'All',
-  'Friendship',
-  'Relationship',
-  'Marriage Talks',
-  'Emotional Support',
-  'Late Night Talks',
-  'Fun & Entertainment',
-  'General Conversations',
-];
 
 export function ExploreScreen({navigation}: ScreenProps) {
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -410,7 +389,7 @@ export function ExploreScreen({navigation}: ScreenProps) {
           <View><Text style={styles.headerGreeting}>Good evening!</Text><Text style={styles.headerTitle}>CallIn</Text></View>
         </View>
         <View style={styles.headerActions}>
-          <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.headerIcon}><Text style={styles.headerIconText}>✓</Text></TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.headerIcon}><Icon name="shield" size={20} color={Colors.secondary} /></TouchableOpacity>
           <TouchableOpacity onPress={() => navigation.navigate('UserProfile')}><Avatar uri={''} size={38} /></TouchableOpacity>
         </View>
       </View>
@@ -420,27 +399,13 @@ export function ExploreScreen({navigation}: ScreenProps) {
       </TouchableOpacity>
       <Screen scroll>
         <View style={styles.matchHero}>
-          <View style={styles.heroGradient} pointerEvents="none">
-            {Array.from({length: 32}, (_, index) => {
-              const midpoint = 0.5;
-              const position = index / 31;
-              const start = position < midpoint ? Colors.primary : Colors.tertiary;
-              const end = position < midpoint ? Colors.tertiary : Colors.secondaryContainer;
-              const amount = position < midpoint ? position / midpoint : (position - midpoint) / midpoint;
-              const blend = (from: string, to: string) =>
-                `#${[1, 3, 5]
-                  .map(offset =>
-                    Math.round(
-                      parseInt(from.slice(offset, offset + 2), 16) * (1 - amount) +
-                        parseInt(to.slice(offset, offset + 2), 16) * amount,
-                    )
-                      .toString(16)
-                      .padStart(2, '0'),
-                  )
-                  .join('')}`;
-              return <View key={index} style={{flex: 1, backgroundColor: blend(start, end)}} />;
-            })}
-          </View>
+          <LinearGradient
+            pointerEvents="none"
+            colors={[Colors.primary, Colors.tertiary, Colors.secondaryContainer]}
+            start={{x: 0, y: 0}}
+            end={{x: 1, y: 1}}
+            style={styles.heroGradient}
+          />
           <View style={styles.heroContent}>
             <View style={styles.heroTop}>
               <View style={styles.demoPill}><View style={styles.liveDot} /><Text style={styles.demoText}>Demo • {hosts.filter(h => h.isOnline).length} online</Text></View>
@@ -455,8 +420,8 @@ export function ExploreScreen({navigation}: ScreenProps) {
         <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>People Online</Text><Text style={styles.sectionMeta}>{hosts.filter(h => h.isOnline).length} now</Text></View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.onlineRow}>
           {hosts.filter(h => h.isOnline).slice(0, 8).map(host => (
-            <TouchableOpacity key={host.userId} onPress={() => navigation.navigate('PersonProfile')} style={styles.onlinePerson}>
-              <Avatar uri={host.avatarUrl} size={58} online />
+            <TouchableOpacity key={host.userId} onPress={() => navigation.navigate('PersonProfile', {userId: host.userId, nickname: host.nickname})} style={styles.onlinePerson}>
+              <Avatar uri={host.avatarUrl} nickname={host.nickname} size={58} online />
               <Text style={styles.onlineName}>{host.nickname.split(' ')[0]}</Text>
             </TouchableOpacity>
           ))}
@@ -488,14 +453,14 @@ export function ExploreScreen({navigation}: ScreenProps) {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={`View ${host.nickname}'s profile`}
-                  onPress={() => navigation.navigate('PersonProfile')}
+                  onPress={() => navigation.navigate('PersonProfile', {userId: host.userId, nickname: host.nickname})}
                   style={styles.personCardTop}>
-                  <Avatar uri={host.avatarUrl} size={56} online={host.isOnline} />
+                  <Avatar uri={host.avatarUrl} nickname={host.nickname} size={56} online={host.isOnline} />
                   <View style={styles.personInfo}>
                     <Text numberOfLines={1} style={styles.personName}>{host.nickname}</Text>
                     <Text numberOfLines={1} style={styles.personMeta}>{host.languages.join(' • ')}</Text>
                     <View style={styles.ratingRow}>
-                      <Text style={styles.ratingStar}>★</Text>
+                      <Icon name="star" size={14} color={Colors.accent} />
                       <Text style={styles.ratingValue}>{host.ratingAvg.toFixed(1)}</Text>
                     </View>
                   </View>
@@ -512,9 +477,9 @@ export function ExploreScreen({navigation}: ScreenProps) {
                   </View>
                   <TouchableOpacity
                     accessibilityRole="button"
-                    onPress={() => navigation.navigate('PersonProfile')}
+                    onPress={() => navigation.navigate('PersonProfile', {userId: host.userId, nickname: host.nickname})}
                     style={styles.personCallButton}>
-                    <Text style={styles.personCallText}>☎  Call</Text>
+                    <Icon name="call" size={18} color={Colors.onPrimary} /><Text style={styles.personCallText}> Call</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -530,16 +495,22 @@ export function ExploreScreen({navigation}: ScreenProps) {
 export function WalletRechargeScreen({navigation}: ScreenProps) {
   const [packages, setPackages] = useState<CoinPackage[]>([]);
   const [selectedPackage, setSelectedPackage] = useState<CoinPackage | null>(null);
+  const [balance, setBalance] = useState(0);
   const [method, setMethod] = useState('UPI');
   const [loading, setLoading] = useState(true);
+  const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchPackages = async () => {
       try {
         setLoading(true);
-        const pkgs = await getCoinPackages();
+        const [pkgs, wallet] = await Promise.all([
+          getCoinPackages(),
+          getWalletBalance().catch(() => ({userId: '', coinBalance: 0})),
+        ]);
         setPackages(pkgs);
+        setBalance(wallet.coinBalance);
         if (pkgs.length > 0) setSelectedPackage(pkgs[0]);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load packages');
@@ -549,6 +520,33 @@ export function WalletRechargeScreen({navigation}: ScreenProps) {
     };
     fetchPackages();
   }, []);
+
+  const handleCheckout = async () => {
+    if (!selectedPackage || paying) return;
+    setPaying(true);
+    setError(null);
+    try {
+      const order = await createPaymentOrder(
+        selectedPackage.id,
+        `mob_${selectedPackage.id}_${Date.now()}`,
+      );
+      await verifyPaymentOrder({
+        orderId: order.orderId,
+        paymentId: `pay_mock_${Date.now()}`,
+        signature: 'mock_signature',
+      });
+      const updated = await getWalletBalance().catch(() => null);
+      if (updated) setBalance(updated.coinBalance);
+      Alert.alert(
+        'Coins Added',
+        `Credited ${selectedPackage.coinAmount + selectedPackage.bonusCoins} coins via ${method}.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Payment could not be completed');
+    } finally {
+      setPaying(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -562,7 +560,7 @@ export function WalletRechargeScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Wallet & Recharge" onBack={() => navigation.goBack()} />
       <Screen>
-        <View style={styles.balanceCard}><Text style={styles.balanceLabel}>Available Balance</Text><Text style={styles.balanceAmount}>₹0.00</Text></View>
+        <View style={styles.balanceCard}><Text style={styles.balanceLabel}>Available Balance</Text><Text style={styles.balanceAmount}>₹{balance.toLocaleString('en-IN')}</Text></View>
         {error && <Text style={{color: Colors.error, marginBottom: 12}}>{error}</Text>}
         <Text style={styles.sectionTitleBlock}>Choose Package</Text>
         <View style={styles.rechargeGrid}>
@@ -580,14 +578,10 @@ export function WalletRechargeScreen({navigation}: ScreenProps) {
             <View><Text style={styles.methodTitle}>{item}</Text><Text style={styles.methodSubtitle}>{item === 'UPI' ? 'Pay via any UPI app' : item === 'Credit / Debit Card' ? 'Visa, Mastercard, RuPay' : 'All major Indian banks'}</Text></View>
           </TouchableOpacity>
         ))}
-        <PrimaryButton 
-          label={selectedPackage ? `Proceed to Pay ₹${selectedPackage.priceInInr.toLocaleString('en-IN')}` : 'Select a package'} 
-          disabled={!selectedPackage}
-          onPress={() => {
-            if (selectedPackage) {
-              // TODO: Integrate Razorpay checkout
-            }
-          }} 
+        <PrimaryButton
+          label={paying ? 'Processing...' : selectedPackage ? `Proceed to Pay ₹${selectedPackage.priceInInr.toLocaleString('en-IN')}` : 'Select a package'}
+          disabled={!selectedPackage || paying}
+          onPress={handleCheckout}
         />
       </Screen>
     </View>
@@ -595,34 +589,63 @@ export function WalletRechargeScreen({navigation}: ScreenProps) {
 }
 
 export function ChatsScreen({navigation}: ScreenProps) {
-  const conversations = [
-    {name: 'Ananya Sharma', photo: photos.ananya, message: 'That sounds lovely. Tell me more!', time: '2m', unread: 2, rate: '₹12/min', online: true},
-    {name: 'Rohan Verma', photo: photos.rohan, message: 'You have a great taste in music.', time: '18m', unread: 0, rate: 'Free', online: true},
-    {name: 'Kavya Nair', photo: photos.kavya, message: 'Voice sent', time: '1h', unread: 0, rate: '₹10/min', online: false},
-    {name: 'Priya Menon', photo: photos.priya, message: 'Good night, talk soon.', time: '3h', unread: 0, rate: 'Free', online: false},
-  ];
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      getConversations()
+        .then(list => {
+          if (active) {
+            setConversations(list);
+            setError(null);
+          }
+        })
+        .catch(err => active && setError(err instanceof Error ? err.message : 'Failed to load chats'))
+        .finally(() => active && setLoading(false));
+    load();
+    const unsubscribe = navigation.addListener('focus', load);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [navigation]);
+
   return (
     <View style={styles.screen}>
-      <Header title="Chats" right={<TouchableOpacity onPress={() => navigation.navigate('Wallet')}><Text style={styles.walletCompact}>₹250</Text></TouchableOpacity>} />
+      <Header title="Chats" />
       <Screen>
-        <Text style={styles.sectionTitleBlock}>Online Friends</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.onlineRow}>
-          {conversations.map(item => (
-            <TouchableOpacity key={item.name} onPress={() => navigation.navigate('Chat')} style={styles.onlinePerson}>
-              <Avatar uri={item.photo} size={58} online={item.online} />
-              <Text style={styles.onlineName}>{item.name.split(' ')[0]}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-        <Text style={styles.sectionTitleBlock}>Messages</Text>
-        {conversations.map(item => (
-          <TouchableOpacity key={item.name} onPress={() => navigation.navigate('Chat')} style={styles.chatRow}>
-            <Avatar uri={item.photo} size={52} online={item.online} />
+        {loading && <ActivityIndicator color={Colors.primary} size="large" />}
+        {error && <Text accessibilityRole="alert" style={{color: Colors.error}}>{error}</Text>}
+        {!loading && !error && conversations.length === 0 && (
+          <Text style={[styles.settingsDetailText, {textAlign: 'center', marginTop: 32}]}>
+            No conversations yet. Open a profile from Explore and tap Message to start one.
+          </Text>
+        )}
+        {conversations.map(chat => (
+          <TouchableOpacity
+            key={chat.peerUserId}
+            accessibilityRole="button"
+            accessibilityLabel={`Open chat with ${chat.nickname}${chat.unreadCount ? `, ${chat.unreadCount} unread` : ''}`}
+            onPress={() => navigation.navigate('Chat', {userId: chat.peerUserId, nickname: chat.nickname})}
+            style={styles.chatRow}>
+            <Avatar uri={chat.avatarUrl ?? undefined} nickname={chat.nickname} size={52} photoHidden={chat.photoHidden} />
             <View style={styles.chatInfo}>
-              <View style={styles.chatNameRow}><Text style={styles.chatName}>{item.name}</Text><Text style={styles.chatTime}>{item.time}</Text></View>
-              <View style={styles.chatPreviewRow}><Text numberOfLines={1} style={styles.chatPreview}>{item.message}</Text><Text style={[styles.chatRate, item.rate === 'Free' && styles.chatRateFree]}>{item.rate}</Text></View>
+              <View style={styles.chatNameRow}>
+                <Text numberOfLines={1} style={[styles.chatName, {flex: 1}]}>{chat.nickname}</Text>
+                <Text style={styles.chatTime}>{new Date(chat.lastMessageTime).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</Text>
+              </View>
+              <View style={styles.chatPreviewRow}>
+                <Text numberOfLines={1} style={styles.chatPreview}>{chat.lastMessage}</Text>
+                {chat.unreadCount > 0 && (
+                  <View style={[styles.unreadBadge, {position: 'relative', right: 0, bottom: 0, minWidth: 18, paddingHorizontal: 4}]}>
+                    <Text style={styles.unreadText}>{chat.unreadCount > 99 ? '99+' : chat.unreadCount}</Text>
+                  </View>
+                )}
+              </View>
             </View>
-            {item.unread > 0 && <View style={styles.unreadBadge}><Text style={styles.unreadText}>{item.unread}</Text></View>}
           </TouchableOpacity>
         ))}
       </Screen>
@@ -631,49 +654,216 @@ export function ChatsScreen({navigation}: ScreenProps) {
   );
 }
 
-export function ChatConversationScreen({navigation}: ScreenProps) {
+export function ChatConversationScreen({navigation, route}: TargetScreenProps<'Chat'>) {
   const [text, setText] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [peerId, setPeerId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const listRef = React.useRef<FlatList<ChatMessage>>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const me = await getMe().catch(() => null);
+      const resolution = resolveTarget(route.params, me?.userId);
+      if (!me || !resolution.ok) {
+        if (active) {
+          setError(resolution.ok ? 'You must be signed in to chat.' : describeTargetError(resolution.reason));
+          setLoading(false);
+        }
+        return;
+      }
+      try {
+        const history = await getChatMessages(me.userId, resolution.target.userId);
+        if (active) {
+          setMeId(me.userId);
+          setPeerId(resolution.target.userId);
+          setMessages(history);
+          markChatRead(resolution.target.userId).catch(() => undefined);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Failed to load messages');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [route.params]);
+
+  const handleSend = async () => {
+    const body = text.trim();
+    if (!body || sending || !meId || !peerId) {
+      return;
+    }
+    setSending(true);
+    try {
+      const saved = await sendChatMessage(meId, peerId, body);
+      setMessages(current => [...current, saved]);
+      setText('');
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Message could not be sent');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const canSend = !!meId && !!peerId && text.trim().length > 0 && !sending;
+
   return (
-    <View style={styles.screen}>
-      <Header title="Ananya Sharma" subtitle="Online • ₹12/min" onBack={() => navigation.goBack()} />
-      <View style={styles.chatMessages}>
-        <Text style={styles.chatDate}>Today</Text>
-        <View style={[styles.messageBubble, styles.messageIncoming]}><Text style={styles.messageText}>Hey Aarohi! How was your day?</Text><Text style={styles.messageTime}>10:32 PM</Text></View>
-        <View style={[styles.messageBubble, styles.messageOutgoing]}><Text style={styles.messageText}>Pretty good! Just finished work. How about you?</Text><Text style={styles.messageTime}>10:33 PM ✓✓</Text></View>
-        <TouchableOpacity onPress={() => navigation.navigate('OutgoingCall')} style={styles.voiceMessage}>
-          <Text style={styles.voicePlay}>▶</Text><View style={styles.waveBars}><Text style={styles.waveBarsText}>▂▅▃▆▂▄▃</Text></View><Text style={styles.voiceDuration}>0:24</Text>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Header title={route.params?.nickname ?? 'Chat'} onBack={() => navigation.goBack()} />
+      {loading ? (
+        <ActivityIndicator color={Colors.primary} size="large" style={{marginTop: 24}} />
+      ) : (
+        <FlatList
+          ref={listRef}
+          data={messages}
+          keyExtractor={item => item.id}
+          style={{flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center'}}
+          contentContainerStyle={{padding: 16, flexGrow: 1}}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={() => listRef.current?.scrollToEnd({animated: false})}
+          ListEmptyComponent={
+            <Text style={[styles.chatDate, {marginTop: 24}]}>
+              {peerId ? 'No messages yet. Say hello!' : ''}
+            </Text>
+          }
+          renderItem={({item}) => {
+            const mine = item.senderId === meId;
+            return (
+              <View style={[styles.messageBubble, mine ? styles.messageOutgoing : styles.messageIncoming]}>
+                <Text style={styles.messageText}>{item.messageText}</Text>
+                <Text style={styles.messageTime}>
+                  {new Date(item.createdAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}
+                </Text>
+              </View>
+            );
+          }}
+        />
+      )}
+      {error && <Text accessibilityRole="alert" style={{color: Colors.error, paddingHorizontal: 16}}>{error}</Text>}
+      <View style={[styles.chatInputRow, {maxWidth: 720, width: '100%', alignSelf: 'center'}]}>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          placeholder="Type a message"
+          placeholderTextColor={Colors.textMuted}
+          style={styles.chatInput}
+          maxLength={2000}
+          multiline={false}
+          editable={!!peerId && !sending}
+          accessibilityLabel="Message"
+          returnKeyType="send"
+          onSubmitEditing={handleSend}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Send message"
+          accessibilityState={{disabled: !canSend}}
+          disabled={!canSend}
+          onPress={handleSend}
+          style={[styles.sendButton, !canSend && {opacity: 0.5}]}>
+          <Icon name="send" size={20} color={Colors.onPrimary} />
         </TouchableOpacity>
       </View>
-      <View style={[styles.chatInputRow, {maxWidth: 720, width: '100%', alignSelf: 'center'}]}>
-        <TouchableOpacity style={styles.attachButton}><Text style={styles.attachText}>+</Text></TouchableOpacity>
-        <TextInput value={text} onChangeText={setText} placeholder="Type a message" placeholderTextColor={Colors.textMuted} style={styles.chatInput} />
-        <TouchableOpacity onPress={() => navigation.navigate('OutgoingCall')} style={styles.sendButton}><Text style={styles.sendText}>▶</Text></TouchableOpacity>
-      </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-export function PersonProfileScreen({navigation}: ScreenProps) {
+export function PersonProfileScreen({navigation, route}: TargetScreenProps<'PersonProfile'>) {
   const [profile, setProfile] = useState<DiscoverHost | null>(null);
   const [wallet, setWallet] = useState<WalletBalance | null>(null);
+  const [meId, setMeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [acting, setActing] = useState(false);
+  const targetUserId = route.params?.userId;
 
   useEffect(() => {
+    let active = true;
     const fetchData = async () => {
-      try {
-        setLoading(true);
-        // TODO: Get actual userId from navigation params
-        const prof = await getListenerProfile('00000000-0000-0000-0000-000000000001');
-        setProfile(prof);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load profile');
-      } finally {
+      setLoading(true);
+      setError(null);
+      setProfile(null);
+      const me = await getMe().catch(() => null);
+      if (!active) {
+        return;
+      }
+      setMeId(me?.userId ?? null);
+      const resolution = resolveTarget(route.params, me?.userId, {allowSelf: false});
+      if (!resolution.ok) {
+        setError(describeTargetError(resolution.reason));
         setLoading(false);
+        return;
+      }
+      try {
+        const [prof, wal] = await Promise.all([
+          getListenerProfile(resolution.target.userId),
+          getWalletBalance().catch(() => null),
+        ]);
+        if (active) {
+          setProfile(prof);
+          setWallet(wal);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Failed to load profile');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
     };
     fetchData();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [route.params, targetUserId]);
+
+  const runSafetyAction = async (action: 'block' | 'report') => {
+    if (!meId || !profile || acting) {
+      return;
+    }
+    setActing(true);
+    try {
+      if (action === 'block') {
+        await blockUser(meId, profile.userId);
+        setNotice(`${profile.nickname} has been blocked`);
+      } else {
+        await reportUser(meId, profile.userId, 'Reported from profile');
+        setNotice('Report submitted');
+      }
+      setError(null);
+    } catch (err) {
+      setNotice(null);
+      setError(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setActing(false);
+    }
+  };
+
+  const openActions = () => {
+    if (!profile) {
+      return;
+    }
+    Alert.alert(profile.nickname, undefined, [
+      {text: 'Block', style: 'destructive', onPress: () => runSafetyAction('block')},
+      {text: 'Report', onPress: () => runSafetyAction('report')},
+      {text: 'Cancel', style: 'cancel'},
+    ]);
+  };
 
   if (loading) {
     return (
@@ -688,27 +878,43 @@ export function PersonProfileScreen({navigation}: ScreenProps) {
       <View style={styles.screen}>
         <Header title="Profile" onBack={() => navigation.goBack()} />
         <Screen>
-          {error && <Text style={{color: Colors.error}}>{error}</Text>}
-          <Text style={{textAlign: 'center', marginTop: 24}}>Profile not found</Text>
+          <Text accessibilityRole="alert" style={{color: Colors.error, textAlign: 'center', marginTop: 24}}>
+            {error ?? 'Profile not found'}
+          </Text>
         </Screen>
       </View>
     );
   }
 
+  const perMinute = profile.pricePerMinuteCoins;
+  const minutesAvailable = wallet && perMinute > 0 ? Math.floor(wallet.coinBalance / perMinute) : null;
+  const target = {userId: profile.userId, nickname: profile.nickname};
+
   return (
     <View style={styles.screen}>
-      <Header title="Profile" onBack={() => navigation.goBack()} right={<TouchableOpacity onPress={() => navigation.navigate('Settings')}><Text style={styles.headerIconText}>•••</Text></TouchableOpacity>} />
+      <Header
+        title="Profile"
+        onBack={() => navigation.goBack()}
+        right={
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="More actions" onPress={openActions} hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}>
+            <Text style={styles.headerIconText}>•••</Text>
+          </TouchableOpacity>
+        }
+      />
       <Screen>
+        {error && <Text accessibilityRole="alert" style={{color: Colors.error}}>{error}</Text>}
+        {notice && <Text style={{color: Colors.success}}>{notice}</Text>}
         <View style={styles.personProfileHero}>
-          <View style={styles.profileAvatarRing}><Avatar uri={profile.avatarUrl} size={112} online={profile.isOnline} /></View>
+          <View style={styles.profileAvatarRing}>
+            <Avatar uri={profile.avatarUrl} nickname={profile.nickname} size={112} online={profile.isOnline} photoHidden={profile.photoHidden} />
+          </View>
           <Text style={styles.personProfileName}>{profile.nickname}</Text>
-          <Text style={styles.verifiedText}>✓ Verified Host</Text>
           <Text style={styles.personProfileMeta}>{profile.languages.join(' • ')}</Text>
         </View>
         <View style={styles.profileStats}>
           <View style={styles.profileStat}><Text style={styles.profileStatValue}>{profile.ratingAvg.toFixed(1)} ★</Text><Text style={styles.profileStatLabel}>Rating</Text></View>
-          <View style={styles.profileStat}><Text style={styles.profileStatValue}>{profile.categories.length}</Text><Text style={styles.profileStatLabel}>Categories</Text></View>
-          <View style={styles.profileStat}><Text style={styles.profileStatValue}>₹{profile.pricePerMinuteCoins}</Text><Text style={styles.profileStatLabel}>Per minute</Text></View>
+          <View style={styles.profileStat}><Text style={styles.profileStatValue}>{profile.totalCallsCompleted ?? 0}</Text><Text style={styles.profileStatLabel}>Calls</Text></View>
+          <View style={styles.profileStat}><Text style={styles.profileStatValue}>₹{perMinute}</Text><Text style={styles.profileStatLabel}>Per minute</Text></View>
         </View>
         <Text style={styles.sectionTitleBlock}>About</Text>
         <Text style={styles.aboutText}>{profile.bio || 'No bio available'}</Text>
@@ -717,20 +923,18 @@ export function PersonProfileScreen({navigation}: ScreenProps) {
           {profile.languages.map(lang => <Pill key={lang} label={lang} active />)}
           {profile.categories.slice(0, 2).map(cat => <Pill key={cat.id} label={cat.name} />)}
         </View>
-        <Text style={styles.sectionTitleBlock}>Recent Reviews</Text>
-        {[1, 2, 3].map(i => (
-          <View key={i} style={styles.reviewCard}>
-            <Text style={styles.reviewStars}>★★★★★</Text>
-            <Text style={styles.reviewText}>Great conversation! Very kind and attentive listener.</Text>
-          </View>
-        ))}
+        <View style={{marginTop: 16}}>
+          <PrimaryButton label="Message" onPress={() => navigation.navigate('Chat', target)} />
+        </View>
       </Screen>
       <View style={styles.profileCallBar}>
         <View>
-          <Text style={styles.profileRate}>₹{profile.pricePerMinuteCoins}/min</Text>
-          <Text style={styles.profileWallet}>Wallet: ₹{wallet?.coinBalance.toFixed(0) || '0'} (~{wallet ? Math.floor(wallet.coinBalance / profile.pricePerMinuteCoins) : '0'}m)</Text>
+          <Text style={styles.profileRate}>₹{perMinute}/min</Text>
+          <Text style={styles.profileWallet}>
+            Wallet: ₹{wallet ? wallet.coinBalance.toFixed(0) : '—'}{minutesAvailable !== null ? ` (~${minutesAvailable}m)` : ''}
+          </Text>
         </View>
-        <PrimaryButton label="Start Voice Call" onPress={() => navigation.navigate('OutgoingCall')} />
+        <PrimaryButton label="Start Voice Call" onPress={() => navigation.navigate('OutgoingCall', target)} />
       </View>
     </View>
   );
@@ -768,13 +972,13 @@ export function UserProfileScreen({navigation}: ScreenProps) {
 
   return (
     <View style={styles.screen}>
-      <Header title="My Profile" right={<TouchableOpacity onPress={() => navigation.navigate('Settings')}><Text style={styles.headerIconText}>⚙</Text></TouchableOpacity>} />
+      <Header title="My Profile" right={<TouchableOpacity onPress={() => navigation.navigate('Settings')}><Icon name="settings" size={24} /></TouchableOpacity>} />
       <Screen>
         {error && <Text style={{color: Colors.error, marginBottom: 12}}>{error}</Text>}
         {profile && (
           <>
             <View style={styles.myProfileHero}>
-              <Avatar uri={profile.avatarUrl || photos.aarohi} size={88} online />
+              <Avatar uri={profile.avatarUrl} nickname={profile.nickname} size={88} online />
               <View>
                 <Text style={styles.myProfileName}>{profile.nickname}</Text>
                 <Text style={styles.myProfileMeta}>@{profile.userId} • {profile.ageGroup || '?'} years</Text>
@@ -786,18 +990,18 @@ export function UserProfileScreen({navigation}: ScreenProps) {
                 <Text style={styles.profileWalletLabel}>CallIn Wallet</Text>
                 <Text style={styles.profileWalletAmount}>₹{wallet?.coinBalance.toFixed(2) || '0.00'}</Text>
               </View>
-              <Text style={styles.profileRecharge}>Recharge →</Text>
+              <Text style={styles.profileRecharge}>Recharge</Text>
             </TouchableOpacity>
           </>
         )}
-        {[
+        {([
           ['Edit Profile', 'EditProfile'],
           ['Recent Calls', 'RecentCalls'],
           ['Become a Host', 'BecomeHost'],
           ['Host Dashboard', 'HostDashboard'],
           ['Settings & Safety', 'Settings'],
-        ].map(([label, route]) => (
-          <TouchableOpacity key={label} onPress={() => navigation.navigate(route as keyof RootStackParamList)} style={styles.settingsRow}><Text style={styles.settingsRowText}>{label}</Text><Text style={styles.settingsChevron}>›</Text></TouchableOpacity>
+        ] as const).map(([label, route]) => (
+          <TouchableOpacity key={label} onPress={() => navigation.navigate(route)} style={styles.settingsRow}><Text style={styles.settingsRowText}>{label}</Text><Icon name="chevron-right" size={22} color={Colors.textSecondary} /></TouchableOpacity>
         ))}
       </Screen>
       <BottomNav navigation={navigation} active="Profile" />
@@ -809,8 +1013,11 @@ export function EditProfileScreen({navigation}: ScreenProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nickname, setNickname] = useState('');
+  const [bio, setBio] = useState('');
+  const [city, setCity] = useState('');
   const [preferredLanguages, setPreferredLanguages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [newLanguage, setNewLanguage] = useState('');
   const [profile, setProfile] = useState<MeProfile | null>(null);
 
   useEffect(() => {
@@ -819,6 +1026,8 @@ export function EditProfileScreen({navigation}: ScreenProps) {
         const data = await getMe();
         setProfile(data);
         setNickname(data.nickname || '');
+        setBio(data.bio || '');
+        setCity(data.city || '');
         setPreferredLanguages(data.preferredLanguages || []);
         setLoading(false);
       } catch (err) {
@@ -828,21 +1037,64 @@ export function EditProfileScreen({navigation}: ScreenProps) {
     })();
   }, []);
 
-  const handleSave = async () => {
+  const trimmedNickname = nickname.trim();
+  const nicknameError =
+    trimmedNickname.length < 2 || trimmedNickname.length > 50 ? 'Display name must be 2 to 50 characters' : null;
+
+  const saveChanges = async (changes: {nickname?: string; preferredLanguages?: string[]; avatarUrl?: string; bio?: string; city?: string}) => {
+    if (saving) {
+      return false;
+    }
     setSaving(true);
     try {
-      const { updateProfile } = await import('../api/client');
-      await updateProfile({
-        nickname,
-        preferredLanguages,
-      });
+      const updated = await updateProfile(changes);
+      setProfile(updated);
       setError(null);
-      navigation.goBack();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save profile');
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSave = async () => {
+    if (!profile) {
+      return;
+    }
+    if (nicknameError) {
+      setError(nicknameError);
+      return;
+    }
+    // Only send fields that changed so untouched profile data is preserved.
+    const changes: {nickname?: string; preferredLanguages?: string[]; bio?: string; city?: string} = {};
+    if (trimmedNickname !== profile.nickname) {
+      changes.nickname = trimmedNickname;
+    }
+    if (bio.trim() !== (profile.bio || '')) {
+      changes.bio = bio.trim();
+    }
+    if (city.trim() !== (profile.city || '')) {
+      changes.city = city.trim();
+    }
+    if (preferredLanguages.join('|') !== (profile.preferredLanguages || []).join('|')) {
+      changes.preferredLanguages = preferredLanguages;
+    }
+    if (Object.keys(changes).length === 0 || (await saveChanges(changes))) {
+      navigation.goBack();
+    }
+  };
+
+  const addLanguage = () => {
+    const value = newLanguage.trim();
+    if (!value || value.length > 30 || preferredLanguages.length >= 10) {
+      return;
+    }
+    if (!preferredLanguages.some(l => l.toLowerCase() === value.toLowerCase())) {
+      setPreferredLanguages([...preferredLanguages, value]);
+    }
+    setNewLanguage('');
   };
 
   if (loading) {
@@ -858,55 +1110,198 @@ export function EditProfileScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Edit Profile" onBack={() => navigation.goBack()} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
-        <View style={styles.editAvatarWrap}><Avatar uri={profile?.avatarUrl || photos.aarohi} size={96} /><TouchableOpacity style={styles.editAvatarButton}><Text style={styles.editAvatarText}>Change photo</Text></TouchableOpacity></View>
+        {error && <Text style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
+        <View style={styles.editAvatarWrap}><Avatar uri={profile?.avatarUrl} nickname={profile?.nickname} size={96} />{!!profile?.avatarUrl && <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={() => saveChanges({avatarUrl: ''})} style={styles.editAvatarButton}><Text style={styles.editAvatarText}>Use default avatar</Text></TouchableOpacity>}</View>
         <Text style={styles.inputLabel}>Display Name</Text>
-        <TextInput value={nickname} onChangeText={setNickname} style={styles.formInput} editable={!saving} />
+        <TextInput value={nickname} onChangeText={setNickname} style={styles.formInput} editable={!saving} maxLength={50} accessibilityLabel="Display name" />
+        {nicknameError && nickname.length > 0 && <Text accessibilityRole="alert" style={{color: Colors.error, fontSize: 12}}>{nicknameError}</Text>}
+        <Text style={styles.inputLabel}>City</Text>
+        <TextInput value={city} onChangeText={setCity} style={styles.formInput} editable={!saving} maxLength={50} accessibilityLabel="City" />
+        <Text style={styles.inputLabel}>About You</Text>
+        <TextInput value={bio} onChangeText={setBio} style={[styles.formInput, {minHeight: 96, textAlignVertical: 'top'}]} editable={!saving} maxLength={300} multiline accessibilityLabel="About you" />
         <Text style={styles.sectionTitleBlock}>Languages You Speak</Text>
         <View style={styles.chipWrap}>
           {preferredLanguages.map(lang => (
             <Pill key={lang} label={lang} active onPress={() => setPreferredLanguages(preferredLanguages.filter(l => l !== lang))} />
           ))}
-          <Pill label="+ Add language" />
+          <TextInput value={newLanguage} onChangeText={setNewLanguage} onSubmitEditing={addLanguage} placeholder="Add language" placeholderTextColor={Colors.textMuted} style={[styles.formInput, {minWidth: 140}]} maxLength={30} returnKeyType="done" accessibilityLabel="Add language" />
         </View>
-        <PrimaryButton label={saving ? 'Saving...' : 'Save Changes'} onPress={handleSave} disabled={saving} />
+        <PrimaryButton label={saving ? 'Saving...' : 'Save Changes'} onPress={handleSave} disabled={saving || !!nicknameError} />
       </Screen>
     </View>
   );
 }
 
+let currentActiveCallContext: {
+  call: CallToken;
+  peerName: string;
+  peerAvatarUrl?: string;
+  isCaller: boolean;
+} | null = null;
+
 export function RandomVoiceMatchingScreen({navigation}: ScreenProps) {
-  const [seconds, setSeconds] = useState(12);
+  const [seconds, setSeconds] = useState(0);
+  const [wallet, setWallet] = useState(0);
+  const [matchStatus, setMatchStatus] = useState('Searching...');
+  const [error, setError] = useState<string | null>(null);
+
   useEffect(() => {
-    const timer = setInterval(() => setSeconds(value => value > 0 ? value - 1 : 0), 1000);
-    return () => clearInterval(timer);
-  }, []);
+    let active = true;
+    let pollTimer: ReturnType<typeof setTimeout> | undefined;
+    getWalletBalance().then(w => {
+      if (active) setWallet(w.coinBalance);
+    }).catch(() => undefined);
+
+    startRandomMatch()
+      .then(res => {
+        if (!active) return;
+        setMatchStatus(res.status || 'SEARCHING');
+        if (res.status === 'MATCHED' && res.peerUserId) {
+          navigation.replace('OutgoingCall', {
+            userId: res.peerUserId,
+            nickname: res.peerNickname,
+          });
+          return;
+        }
+        const poll = async () => {
+          if (!active) return;
+          try {
+            const st = await getRandomMatchStatus();
+            if (!active) return;
+            setMatchStatus(st.status);
+            if (st.status === 'MATCHED' && st.peerUserId) {
+              navigation.replace('OutgoingCall', {
+                userId: st.peerUserId,
+                nickname: st.peerNickname,
+              });
+              return;
+            }
+          } catch {
+            // Transient poll error
+          }
+          if (active) pollTimer = setTimeout(poll, 2500);
+        };
+        pollTimer = setTimeout(poll, 2500);
+      })
+      .catch(err => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to start random match');
+        }
+      });
+
+    const timer = setInterval(() => setSeconds(value => value + 1), 1000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      if (pollTimer) clearTimeout(pollTimer);
+      cancelRandomMatch().catch(() => undefined);
+    };
+  }, [navigation]);
+
   return (
     <View style={styles.matchingScreen}>
-      <View style={styles.matchingHeader}><Text style={styles.matchingTitle}>Random Match</Text><Text style={styles.walletCompact}>₹250</Text></View>
+      <View style={styles.matchingHeader}><Text style={styles.matchingTitle}>Random Match</Text><Text style={styles.walletCompact}>₹{wallet}</Text></View>
       <View style={styles.matchingCenter}>
         <View style={styles.matchingOrbit}><View style={styles.matchingCore}><Text style={styles.matchingWave}>~</Text></View></View>
-        <Text style={styles.matchingHeadline}>Finding a friendly voice...</Text>
-        <Text style={styles.matchingSubtitle}>Searching for people who share your interests</Text>
+        <Text style={styles.matchingHeadline}>{error ? 'Match unavailable' : 'Finding a friendly voice...'}</Text>
+        <Text style={styles.matchingSubtitle}>{error || `Status: ${matchStatus}`}</Text>
         <Text style={styles.matchingTimer}>{seconds}s</Text>
       </View>
-      <PrimaryButton label="Cancel" onPress={() => navigation.goBack()} style={styles.cancelMatch} />
+      <PrimaryButton
+        label="Cancel"
+        onPress={() => {
+          cancelRandomMatch().catch(() => undefined);
+          navigation.goBack();
+        }}
+        style={styles.cancelMatch}
+      />
     </View>
   );
 }
 
-export function OutgoingCallScreen({navigation}: ScreenProps) {
+export function OutgoingCallScreen({navigation, route}: TargetScreenProps<'OutgoingCall'>) {
   const {contentWidth} = useResponsive();
+  const [status, setStatus] = useState<'resolving' | 'ringing' | 'failed'>('resolving');
+  const [error, setError] = useState<string | null>(null);
+  const [callSessionId, setCallSessionId] = useState<string | null>(null);
+  const [peer, setPeer] = useState<DiscoverHost | null>(null);
+  const [rate, setRate] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const me = await getMe().catch(() => null);
+      const resolution = resolveTarget(route.params, me?.userId);
+      if (!me || !resolution.ok) {
+        if (active) {
+          setError(resolution.ok ? 'You must be signed in to place a call.' : describeTargetError(resolution.reason));
+          setStatus('failed');
+        }
+        return;
+      }
+      try {
+        const [listener, token] = await Promise.all([
+          getListenerProfile(resolution.target.userId).catch(() => null),
+          initiateCall(me.userId, resolution.target.userId),
+        ]);
+        if (active) {
+          setPeer(listener);
+          setCallSessionId(token.callSessionId);
+          setRate(token.ratePerMinuteCoins);
+          setBalance(token.callerBalance ?? null);
+          setStatus('ringing');
+          currentActiveCallContext = {
+            call: token,
+            peerName: listener?.nickname ?? route.params?.nickname ?? 'Listener',
+            peerAvatarUrl: listener?.avatarUrl,
+            isCaller: true,
+          };
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Could not place the call');
+          setStatus('failed');
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [route.params]);
+
+  const handleEnd = async () => {
+    if (callSessionId) {
+      await endCall(callSessionId).catch(() => undefined);
+    }
+    navigation.goBack();
+  };
+
+  const name = peer?.nickname ?? route.params?.nickname ?? 'Unknown';
   return (
     <View style={styles.callScreen}>
       <View style={[styles.callInner, {maxWidth: Math.min(contentWidth, 520)}]}>
-        <View style={styles.callTop}><Text style={styles.callStatus}>Calling...</Text><View style={styles.callRates}><Text style={styles.callRate}>₹12/min</Text><Text style={styles.callWallet}>• Wallet ₹250</Text></View></View>
-        <View style={styles.callCenter}>
-          <View style={styles.callAvatarRing}><Avatar uri={photos.ananya} size={128} border={false} /></View>
-          <Text style={styles.callName}>Ananya Sharma</Text>
-          <Text style={styles.callMeta}>Ringing securely</Text>
+        <View style={styles.callTop}>
+          <Text style={styles.callStatus}>{status === 'failed' ? 'Call failed' : status === 'resolving' ? 'Connecting...' : 'Calling...'}</Text>
+          <View style={styles.callRates}>
+            {rate !== null && <Text style={styles.callRate}>₹{rate}/min</Text>}
+            {balance !== null && <Text style={styles.callWallet}>• Wallet ₹{balance}</Text>}
+          </View>
         </View>
-        <View style={styles.callControls}><CircleButton label="Mute" symbol="M" /><CircleButton label="Speaker" symbol="S" /><CircleButton label="End" symbol="×" danger onPress={() => navigation.navigate('RecentCalls')} /></View>
+        <View style={styles.callCenter}>
+          <View style={styles.callAvatarRing}>
+            <Avatar uri={peer?.avatarUrl} nickname={name} size={128} border={false} photoHidden={peer?.photoHidden} />
+          </View>
+          <Text style={styles.callName} numberOfLines={2}>{name}</Text>
+          {error ? (
+            <Text accessibilityRole="alert" style={[styles.callMeta, {color: Colors.error}]}>{error}</Text>
+          ) : (
+            <Text style={styles.callMeta}>{status === 'ringing' ? 'Ringing' : 'Please wait'}</Text>
+          )}
+        </View>
+        <View style={styles.callControls}>
+          <CircleButton label={status === 'failed' ? 'Back' : 'End'} symbol="call-end" danger onPress={handleEnd} />
+        </View>
       </View>
     </View>
   );
@@ -914,16 +1309,95 @@ export function OutgoingCallScreen({navigation}: ScreenProps) {
 
 export function IncomingCallScreen({navigation}: ScreenProps) {
   const {contentWidth} = useResponsive();
+  const [incoming, setIncoming] = useState<IncomingCall | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadIncoming = async () => {
+      try {
+        const list = await getIncomingCalls();
+        if (active) {
+          setIncoming(list[0] ?? null);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Unable to check incoming calls');
+          setLoading(false);
+        }
+      }
+    };
+    void loadIncoming();
+    const timer = setInterval(() => {
+      void loadIncoming();
+    }, 3000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, []);
+
+  const handleDecline = async () => {
+    if (!incoming || busy) {
+      navigation.goBack();
+      return;
+    }
+    setBusy(true);
+    await rejectCall(incoming.callSessionId).catch(() => undefined);
+    setBusy(false);
+    navigation.goBack();
+  };
+
+  const handleAccept = async () => {
+    if (!incoming || busy) return;
+    setBusy(true);
+    try {
+      const token = await acceptCall(incoming.callSessionId);
+      currentActiveCallContext = {
+        call: token,
+        peerName: incoming.callerNickname,
+        peerAvatarUrl: incoming.callerAvatarUrl,
+        isCaller: false,
+      };
+      navigation.replace('ActiveCall');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Call is no longer available');
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={styles.callScreen}>
       <View style={[styles.callInner, {maxWidth: Math.min(contentWidth, 520)}]}>
-        <View style={styles.incomingTop}><Text style={styles.incomingLabel}>Incoming voice call</Text><Text style={styles.callRate}>Free • No charge to answer</Text></View>
-        <View style={styles.callCenter}>
-          <View style={styles.callAvatarRing}><Avatar uri={photos.rohan} size={128} online /></View>
-          <Text style={styles.callName}>Rohan Deshmukh, 27</Text>
-          <Text style={styles.callMeta}>Hindi • English • Music</Text>
+        <View style={styles.incomingTop}>
+          <Text style={styles.incomingLabel}>Incoming voice call</Text>
+          <Text style={styles.callRate}>
+            {incoming ? `₹${incoming.ratePerMinuteCoins}/min • Free to answer` : 'Free • No charge to answer'}
+          </Text>
         </View>
-        <View style={styles.incomingActions}><CircleButton label="Decline" symbol="×" danger onPress={() => navigation.goBack()} /><CircleButton label="Accept" symbol="✓" active onPress={() => navigation.replace('ActiveCall')} /></View>
+        <View style={styles.callCenter}>
+          {loading ? (
+            <ActivityIndicator color={Colors.primary} size="large" />
+          ) : incoming ? (
+            <>
+              <View style={styles.callAvatarRing}><Avatar uri={incoming.callerAvatarUrl} nickname={incoming.callerNickname} size={128} online /></View>
+              <Text style={styles.callName}>{incoming.callerNickname}</Text>
+              <Text style={styles.callMeta}>{incoming.categoryName || 'Casual Chit-Chat'}</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.callName}>No incoming call</Text>
+              <Text style={styles.callMeta}>{error || 'Waiting for a caller to ring you'}</Text>
+            </>
+          )}
+        </View>
+        <View style={styles.incomingActions}>
+          <CircleButton label="Decline" symbol="call-end" danger onPress={handleDecline} />
+          {incoming && <CircleButton label="Accept" symbol="call" active onPress={handleAccept} />}
+        </View>
       </View>
     </View>
   );
@@ -931,23 +1405,129 @@ export function IncomingCallScreen({navigation}: ScreenProps) {
 
 export function ActiveVoiceCallScreen({navigation}: ScreenProps) {
   const [muted, setMuted] = useState(false);
-  const [speaker, setSpeaker] = useState(false);
+  const [speaker, setSpeaker] = useState(true);
+  const [connected, setConnected] = useState(false);
+  const [statusLabel, setStatusLabel] = useState('Connecting...');
+  const [seconds, setSeconds] = useState(0);
+  const [wallet, setWallet] = useState(0);
   const {contentWidth} = useResponsive();
+  const ctx = currentActiveCallContext;
+
+  useEffect(() => {
+    getWalletBalance().then(w => setWallet(w.coinBalance)).catch(() => undefined);
+    if (!ctx) {
+      setStatusLabel('No active call session');
+      return;
+    }
+
+    let cancelled = false;
+    let audioSession: AudioEngineSession | null = null;
+    let pollTimeout: ReturnType<typeof setTimeout> | undefined;
+    let remoteJoined = false;
+    let confirmed = false;
+
+    const tryConfirm = async () => {
+      if (!ctx.isCaller || !remoteJoined || confirmed || cancelled) return;
+      confirmed = true;
+      try {
+        await confirmCallAudio(ctx.call.callSessionId);
+        if (!cancelled) {
+          setConnected(true);
+          setStatusLabel('Connected');
+        }
+      } catch {
+        confirmed = false;
+      }
+    };
+
+    const poll = async () => {
+      if (cancelled) return;
+      try {
+        const st = await getCallStatus(ctx.call.callSessionId);
+        if (cancelled) return;
+        if (st.status === 'CONNECTED') {
+          setConnected(true);
+          setStatusLabel('Connected');
+        } else if (st.status === 'COMPLETED' || st.status === 'REJECTED' || st.status === 'MISSED' || st.status === 'FAILED') {
+          setStatusLabel(st.status);
+          audioSession?.leaveAndDestroy();
+          return;
+        }
+      } catch {
+        // Ignore transient poll error
+      }
+      if (!cancelled) pollTimeout = setTimeout(poll, 2000);
+    };
+
+    audioSession = startAudioCallSession(
+      ctx.call.agoraAppId,
+      ctx.call.agoraToken,
+      ctx.call.channelName,
+      {
+        onLocalJoined: () => {
+          if (!cancelled && !connected) setStatusLabel('Audio channel joined');
+        },
+        onRemoteJoined: () => {
+          remoteJoined = true;
+          void tryConfirm();
+        },
+        onRemoteLeft: () => {
+          if (!cancelled) {
+            setStatusLabel('Call ended');
+            audioSession?.leaveAndDestroy();
+          }
+        },
+      },
+    );
+
+    void poll();
+    const timer = setInterval(() => {
+      if (!cancelled && connected) setSeconds(s => s + 1);
+    }, 1000);
+
+    return () => {
+      cancelled = true;
+      if (pollTimeout) clearTimeout(pollTimeout);
+      clearInterval(timer);
+      audioSession?.leaveAndDestroy();
+    };
+  }, [ctx, connected]);
+
+  const mins = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const secs = String(seconds % 60).padStart(2, '0');
+  const rate = ctx?.call.ratePerMinuteCoins ?? 0;
+  const minsLeft = rate > 0 ? Math.floor(wallet / rate) : 0;
+
+  const handleEndCall = async () => {
+    if (ctx) {
+      await endCall(ctx.call.callSessionId).catch(() => undefined);
+      currentActiveCallContext = null;
+    }
+    navigation.navigate('RecentCalls');
+  };
+
   return (
     <View style={styles.activeCallScreen}>
       <View style={[styles.callInner, {maxWidth: Math.min(contentWidth, 520)}]}>
-        <View style={styles.activeCallHeader}><View style={styles.connectedPill}><View style={styles.liveDot} /><Text style={styles.connectedText}>Connected</Text></View><TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.safetyPill}><Text style={styles.safetyText}>Safety</Text></TouchableOpacity></View>
+        <View style={styles.activeCallHeader}>
+          <View style={styles.connectedPill}><View style={styles.liveDot} /><Text style={styles.connectedText}>{statusLabel}</Text></View>
+          <TouchableOpacity onPress={() => navigation.navigate('Settings')} style={styles.safetyPill}><Text style={styles.safetyText}>Safety</Text></TouchableOpacity>
+        </View>
         <View style={styles.callCenter}>
-          <View style={styles.callAvatarRing}><Avatar uri={photos.ananya} size={128} /></View>
-          <Text style={styles.callName}>Ananya Sharma</Text>
-          <Text style={styles.callTimer}>04:18</Text>
+          <View style={styles.callAvatarRing}><Avatar uri={ctx?.peerAvatarUrl} nickname={ctx?.peerName ?? 'Listener'} size={128} /></View>
+          <Text style={styles.callName}>{ctx?.peerName ?? 'Active Call'}</Text>
+          <Text style={styles.callTimer}>{mins}:{secs}</Text>
           <Text style={styles.waveTextLarge}>▂▅▂▆▃▅▂</Text>
-          <View style={styles.callStats}><View style={styles.callStat}><Text style={styles.callStatLabel}>Rate</Text><Text style={styles.callStatValueAmber}>₹12/min</Text></View><View style={styles.callStat}><Text style={styles.callStatLabel}>Wallet</Text><Text style={styles.callStatValue}>₹198</Text></View><View style={styles.callStat}><Text style={styles.callStatLabel}>Time left</Text><Text style={styles.callStatValueCyan}>~16m</Text></View></View>
+          <View style={styles.callStats}>
+            <View style={styles.callStat}><Text style={styles.callStatLabel}>Rate</Text><Text style={styles.callStatValueAmber}>₹{rate}/min</Text></View>
+            <View style={styles.callStat}><Text style={styles.callStatLabel}>Wallet</Text><Text style={styles.callStatValue}>₹{wallet}</Text></View>
+            <View style={styles.callStat}><Text style={styles.callStatLabel}>Time left</Text><Text style={styles.callStatValueCyan}>~{minsLeft}m</Text></View>
+          </View>
         </View>
         <View style={styles.callControls}>
-          <CircleButton label={muted ? 'Unmute' : 'Mute'} symbol="M" active={muted} onPress={() => setMuted(value => !value)} />
-          <CircleButton label="Speaker" symbol="S" active={speaker} onPress={() => setSpeaker(value => !value)} />
-          <CircleButton label="End" symbol="×" danger onPress={() => navigation.navigate('RecentCalls')} />
+          <CircleButton label={muted ? 'Unmute' : 'Mute'} symbol="mic-off" active={muted} onPress={() => setMuted(value => !value)} />
+          <CircleButton label="Speaker" symbol="volume-up" active={speaker} onPress={() => setSpeaker(value => !value)} />
+          <CircleButton label="End" symbol="call-end" danger onPress={handleEndCall} />
         </View>
       </View>
     </View>
@@ -995,8 +1575,8 @@ export function RecentCallsScreen({navigation}: ScreenProps) {
           </View>
         ) : (
           calls.map(call => (
-            <TouchableOpacity key={call.callSessionId} onPress={() => navigation.navigate('PersonProfile')} style={styles.recentRow}>
-              <Avatar uri={call.peerAvatarUrl} size={52} />
+            <TouchableOpacity key={call.callSessionId} onPress={() => navigation.navigate('PersonProfile', {userId: call.peerUserId, nickname: call.peerNickname})} style={styles.recentRow}>
+              <Avatar uri={call.peerAvatarUrl} nickname={call.peerNickname} size={52} />
               <View style={styles.recentInfo}>
                 <Text style={[styles.recentName, call.status === 'MISSED' && styles.recentMissed]}>{call.peerNickname}</Text>
                 <Text style={styles.recentStatus}>{call.role === 'CALLER' ? 'Outgoing' : 'Incoming'} • {Math.floor(call.durationSeconds / 60)}m {call.durationSeconds % 60}s</Text>
@@ -1050,9 +1630,9 @@ export function VoiceRoomsScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Voice Rooms" right={<Text style={styles.walletCompact}>₹{wallet}</Text>} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        {error && <Text style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
         <View style={styles.createRoomCard}>
-          <Text style={styles.createRoomIcon}>◉</Text>
+          <Icon name="mic" size={22} color={Colors.secondary} />
           <Text style={styles.createRoomTitle}>Start your own hangout room</Text>
           <PrimaryButton label="Create Room" onPress={() => navigation.navigate('LiveRoom')} style={styles.createRoomButton} />
         </View>
@@ -1074,7 +1654,7 @@ export function VoiceRoomsScreen({navigation}: ScreenProps) {
                 <Text style={styles.roomTitle}>{room.title}</Text>
                 <View style={styles.roomBottom}>
                   <View style={styles.roomAvatars}>
-                    <Avatar uri={room.hostAvatarUrl || photos.ananya} size={34} />
+                    <Avatar uri={room.hostAvatarUrl} nickname={room.hostName} size={34} />
                   </View>
                   <Text style={styles.roomPeople}>{room.currentListeners} listening</Text>
                 </View>
@@ -1096,14 +1676,14 @@ export function LiveVoiceRoomScreen({navigation}: ScreenProps) {
         <View style={styles.roomBanner}><View style={styles.roomBannerTop}><Text style={styles.roomTopicText}>Life & Stories</Text><Text style={styles.freeRoom}>Free Room</Text></View><Text style={styles.roomBannerTitle}>Late Night Chai & Stories</Text></View>
         <Text style={styles.sectionTitleBlock}>On Stage (4)</Text>
         <View style={styles.stageGrid}>
-          {[photos.ananya, photos.rohan, photos.kavya, photos.vikram].map((photo, index) => (
-            <View key={photo} style={styles.stagePerson}><Avatar uri={photo} size={74} /><Text style={styles.stageName}>{['Ananya', 'Rohan', 'Kavya', 'Vikram'][index]}</Text>{index === 0 && <View style={styles.hostBadge}><Text style={styles.hostBadgeText}>Host</Text></View>}</View>
+          {['Ananya', 'Rohan', 'Kavya', 'Vikram'].map((name, index) => (
+            <View key={name} style={styles.stagePerson}><Avatar nickname={name} size={74} /><Text style={styles.stageName}>{name}</Text>{index === 0 && <View style={styles.hostBadge}><Text style={styles.hostBadgeText}>Host</Text></View>}</View>
           ))}
         </View>
         <Text style={styles.sectionTitleBlock}>Listeners (14)</Text>
-        <View style={styles.listenerRow}>{[photos.aarohi, photos.priya, photos.rohan].map(photo => <Avatar key={photo} uri={photo} size={44} />)}<View style={styles.moreListeners}><Text style={styles.moreListenersText}>+11</Text></View></View>
+        <View style={styles.listenerRow}>{['Aarohi', 'Priya', 'Rohan'].map(name => <Avatar key={name} nickname={name} size={44} />)}<View style={styles.moreListeners}><Text style={styles.moreListenersText}>+11</Text></View></View>
       </Screen>
-      <View style={styles.roomControls}><TouchableOpacity style={styles.roomControl}><Text style={styles.roomControlText}>Raise hand</Text></TouchableOpacity><CircleButton label="Leave" symbol="×" danger onPress={() => navigation.goBack()} /></View>
+      <View style={styles.roomControls}><TouchableOpacity style={styles.roomControl}><Text style={styles.roomControlText}>Raise hand</Text></TouchableOpacity><CircleButton label="Leave" symbol="call-end" danger onPress={() => navigation.goBack()} /></View>
     </View>
   );
 }
@@ -1111,7 +1691,7 @@ export function LiveVoiceRoomScreen({navigation}: ScreenProps) {
 export function BecomeAHostScreen({navigation}: ScreenProps) {
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategories, setSelectedCategories] = useState<number[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>(['Hindi', 'English']);
   const [selectedRate, setSelectedRate] = useState('10');
   const [submitting, setSubmitting] = useState(false);
@@ -1137,10 +1717,12 @@ export function BecomeAHostScreen({navigation}: ScreenProps) {
     }
     setSubmitting(true);
     try {
+      const me = await getMe();
+      await updateProfile({preferredLanguages: selectedLanguages});
       await applyAsHost({
-        preferredLanguages: selectedLanguages,
-        categories: selectedCategories,
-        pricePerMinuteCoins: parseInt(selectedRate),
+        userId: me.userId,
+        categoryIds: selectedCategories,
+        pricePerMinuteCoins: parseInt(selectedRate, 10),
       });
       setError(null);
       navigation.navigate('HostDashboard');
@@ -1164,7 +1746,7 @@ export function BecomeAHostScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Become a Host" onBack={() => navigation.goBack()} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        {error && <Text style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
         <View style={styles.hostHero}><Text style={styles.hostHeroTitle}>Share your voice & earn</Text><Text style={styles.hostHeroText}>Build a community through thoughtful 1:1 conversations.</Text></View>
         <Text style={styles.sectionTitleBlock}>Preferred Languages</Text>
         <View style={styles.chipWrap}>
@@ -1191,9 +1773,9 @@ export function BecomeAHostScreen({navigation}: ScreenProps) {
         </View>
         <Text style={styles.sectionTitleBlock}>Requested Call Rate</Text>
         <View style={styles.rateOptions}>
-          {['0', '8', '10', '15'].map(rate => (
+          {['8', '10', '15'].map(rate => (
             <TouchableOpacity key={rate} onPress={() => setSelectedRate(rate)} style={[styles.rateOption, selectedRate === rate && styles.rateOptionActive]}>
-              <Text style={[styles.rateOptionText, selectedRate === rate && styles.rateOptionTextActive]}>{rate === '0' ? 'Free' : `₹${rate}/m`}</Text>
+              <Text style={[styles.rateOptionText, selectedRate === rate && styles.rateOptionTextActive]}>{`₹${rate}/m`}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -1247,7 +1829,7 @@ export function HostDashboardScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Host Dashboard" onBack={() => navigation.goBack()} right={<View style={[styles.connectedPill, online && {backgroundColor: Colors.successContainer}]}><View style={styles.liveDot} /><Text numberOfLines={1} style={styles.connectedText}>{online ? 'Online' : 'Offline'}</Text></View>} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        {error && <Text style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
         <View style={styles.hostStatusCard}>
           <View style={styles.hostStatusRow}>
             <View>
@@ -1300,15 +1882,65 @@ export function HostDashboardScreen({navigation}: ScreenProps) {
 }
 
 export function HostEarningsScreen({navigation}: ScreenProps) {
+  const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState<CallHistoryItem[]>([]);
+  const [availableInr, setAvailableInr] = useState(0);
+
+  useEffect(() => {
+    Promise.all([getCallHistory(), getMyPayouts()])
+      .then(([calls, payouts]) => {
+        const listenerCalls = calls.filter(c => c.role === 'LISTENER');
+        const totalEarned = listenerCalls.reduce((sum, c) => sum + (c.listenerCoinsEarned || 0), 0);
+        const totalRedeemed = payouts.reduce((sum, p) => sum + p.coinsRedeemed, 0);
+        setHistory(listenerCalls);
+        setAvailableInr(Math.max(0, totalEarned - totalRedeemed));
+      })
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const totalCalls = history.length;
+  const totalMinutes = Math.round(history.reduce((sum, c) => sum + (c.durationSeconds || 0), 0) / 60);
+  const totalEarnedAll = history.reduce((sum, c) => sum + (c.listenerCoinsEarned || 0), 0);
+  const avgPerCall = totalCalls > 0 ? Math.round(totalEarnedAll / totalCalls) : 0;
+
   return (
     <View style={styles.screen}>
       <Header title="Host Earnings" onBack={() => navigation.goBack()} />
       <Screen>
-        <View style={styles.earningsHero}><Text style={styles.earningsHeroLabel}>Available Earnings</Text><Text style={styles.earningsHeroAmount}>₹1,840.00</Text><Text style={styles.earningsHeroMeta}>This month • Demo</Text></View>
-        <View style={styles.periodTabs}><Pill label="Today" active /><Pill label="Week" /><Pill label="Month" /></View>
-        <View style={styles.earningsStats}><View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Calls</Text><Text style={styles.earningsStatValue}>6</Text></View><View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Minutes</Text><Text style={styles.earningsStatValue}>42</Text></View><View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Avg. / call</Text><Text style={styles.earningsStatValue}>₹70</Text></View></View>
-        <Text style={styles.sectionTitleBlock}>Earnings History</Text>
-        {[['Today, 9:42 PM', 'Ananya • 14m', '+₹120.00'], ['Today, 7:15 PM', 'Rohan • 8m', '+₹80.00'], ['Yesterday', 'Kavya • 15m', '+₹150.00'], ['Yesterday', 'Vikram • 10m', '+₹100.00']].map(([time, detail, amount]) => <View key={time + detail} style={styles.earningsHistoryRow}><View><Text style={styles.earningsHistoryTime}>{time}</Text><Text style={styles.earningsHistoryDetail}>{detail}</Text></View><Text style={styles.earningsHistoryAmount}>{amount}</Text></View>)}
+        {loading ? (
+          <ActivityIndicator color={Colors.primary} size="large" style={{marginTop: 32}} />
+        ) : (
+          <>
+            <View style={styles.earningsHero}>
+              <Text style={styles.earningsHeroLabel}>Available Earnings</Text>
+              <Text style={styles.earningsHeroAmount}>₹{availableInr.toLocaleString('en-IN')}.00</Text>
+              <Text style={styles.earningsHeroMeta}>Live Ledger Summary</Text>
+            </View>
+            <View style={styles.periodTabs}><Pill label="All Time" active /><Pill label="Withdraw" onPress={() => navigation.navigate('HostWithdrawal')} /></View>
+            <View style={styles.earningsStats}>
+              <View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Calls</Text><Text style={styles.earningsStatValue}>{totalCalls}</Text></View>
+              <View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Minutes</Text><Text style={styles.earningsStatValue}>{totalMinutes}</Text></View>
+              <View style={styles.earningsStat}><Text style={styles.earningsStatLabel}>Avg. / call</Text><Text style={styles.earningsStatValue}>₹{avgPerCall}</Text></View>
+            </View>
+            <Text style={styles.sectionTitleBlock}>Earnings History</Text>
+            {history.length === 0 ? (
+              <Text style={styles.settingsDetailText}>No completed listener calls yet.</Text>
+            ) : (
+              history.map(item => (
+                <View key={item.callSessionId} style={styles.earningsHistoryRow}>
+                  <View>
+                    <Text style={styles.earningsHistoryTime}>{item.status}</Text>
+                    <Text style={styles.earningsHistoryDetail}>
+                      {item.peerNickname} • {Math.ceil((item.durationSeconds || 0) / 60)}m
+                    </Text>
+                  </View>
+                  <Text style={styles.earningsHistoryAmount}>+₹{item.listenerCoinsEarned}</Text>
+                </View>
+              ))
+            )}
+          </>
+        )}
       </Screen>
     </View>
   );
@@ -1316,36 +1948,52 @@ export function HostEarningsScreen({navigation}: ScreenProps) {
 
 export function HostWithdrawalScreen({navigation}: ScreenProps) {
   const [loading, setLoading] = useState(true);
-  const [amount, setAmount] = useState('1000');
-  const [method, setMethod] = useState<'Bank' | 'UPI'>('Bank');
+  const [coins, setCoins] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [panNumber, setPanNumber] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [balanceData, setBalanceData] = useState<{totalEarnings: number; availableBalance: number; pendingBalance: number} | null>(null);
+  const [estimatedAvailable, setEstimatedAvailable] = useState(0);
 
   useEffect(() => {
     (async () => {
       try {
-        const data = await getPayouts();
-        setBalanceData(data);
-        setAmount(data.availableBalance.toString());
-        setLoading(false);
+        const [history, payouts] = await Promise.all([getCallHistory(), getMyPayouts()]);
+        const earned = history.reduce((sum, call) => sum + (call.listenerCoinsEarned || 0), 0);
+        const redeemed = payouts.reduce((sum, payout) => sum + payout.coinsRedeemed, 0);
+        setEstimatedAvailable(Math.max(0, earned - redeemed));
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load balance');
+        setError(err instanceof Error ? err.message : 'Failed to load earnings');
+      } finally {
         setLoading(false);
       }
     })();
   }, []);
 
+  const coinsValue = parseInt(coins || '0', 10);
+  const hasValidPan = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber.trim().toUpperCase());
+  const tdsRate = hasValidPan ? 0.01 : 0.2;
+  const tdsAmount = coinsValue * tdsRate;
+  const netAmount = coinsValue - tdsAmount;
+
   const handleRequestPayout = async () => {
-    if (!amount || parseInt(amount) <= 0) {
-      setError('Please enter valid amount');
+    if (submitting) {
+      return;
+    }
+    if (!Number.isFinite(coinsValue) || coinsValue < 10) {
+      setError('Minimum withdrawal is 10 earned coins');
+      return;
+    }
+    if (!/^[a-zA-Z0-9._-]+@[a-zA-Z0-9]+$/.test(upiId.trim())) {
+      setError('Enter a valid UPI ID, for example name@bank');
       return;
     }
     setSubmitting(true);
     try {
       await requestPayout({
-        amount: parseInt(amount),
-        method,
+        coinsToRedeem: coinsValue,
+        upiId: upiId.trim(),
+        panNumber: hasValidPan ? panNumber.trim().toUpperCase() : undefined,
       });
       setError(null);
       navigation.goBack();
@@ -1365,68 +2013,68 @@ export function HostWithdrawalScreen({navigation}: ScreenProps) {
     );
   }
 
-  const availableForWithdrawal = balanceData?.availableBalance || 0;
-
   return (
     <View style={styles.screen}>
       <Header title="Withdraw Earnings" onBack={() => navigation.goBack()} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        {error && <Text accessibilityRole="alert" style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
         <View style={styles.balanceCard}>
-          <Text style={styles.balanceLabel}>Available for withdrawal</Text>
-          <Text style={styles.balanceAmount}>₹{availableForWithdrawal.toFixed(2)}</Text>
+          <Text style={styles.balanceLabel}>Estimated earned coins (from call history)</Text>
+          <Text style={styles.balanceAmount}>{estimatedAvailable}</Text>
         </View>
-        <Text style={styles.inputLabel}>Amount to Withdraw (INR)</Text>
-        <TextInput 
-          value={amount} 
-          onChangeText={text => setAmount(text.replace(/\D/g, '').slice(0, 10))} 
-          keyboardType="number-pad" 
+        <Text style={styles.inputLabel}>Coins to redeem (1 coin = ₹1)</Text>
+        <TextInput
+          value={coins}
+          onChangeText={text => setCoins(text.replace(/\D/g, '').slice(0, 9))}
+          keyboardType="number-pad"
           style={styles.withdrawInput}
           editable={!submitting}
+          accessibilityLabel="Coins to redeem"
         />
         <View style={styles.withdrawChips}>
-          {['500', '1000', availableForWithdrawal.toString()].map(value => (
-            <Pill 
-              key={value} 
-              label={value === availableForWithdrawal.toString() ? `All ₹${value}` : `₹${value}`} 
-              active={amount === value} 
-              onPress={() => setAmount(value)} 
-            />
-          ))}
+          {estimatedAvailable > 0 && (
+            <Pill label={`All ${estimatedAvailable}`} active={coins === String(estimatedAvailable)} onPress={() => setCoins(String(estimatedAvailable))} />
+          )}
         </View>
-        <Text style={styles.sectionTitleBlock}>Payout Method</Text>
-        {(['Bank', 'UPI'] as const).map(item => (
-          <TouchableOpacity 
-            key={item} 
-            onPress={() => setMethod(item)} 
-            style={[styles.methodCard, method === item && styles.methodCardActive]}
-            disabled={submitting}
-          >
-            <View style={styles.radioOuter}>
-              {method === item && <View style={styles.radioInner} />}
-            </View>
-            <Text style={styles.methodTitle}>
-              {item === 'Bank' ? 'HDFC Bank •••• 4821' : 'UPI • user@okhdfc'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+        <Text style={styles.inputLabel}>UPI ID</Text>
+        <TextInput
+          value={upiId}
+          onChangeText={setUpiId}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="name@bank"
+          placeholderTextColor={Colors.textMuted}
+          style={styles.withdrawInput}
+          editable={!submitting}
+          accessibilityLabel="UPI ID"
+        />
+        <Text style={styles.inputLabel}>PAN (optional, reduces TDS to 1%)</Text>
+        <TextInput
+          value={panNumber}
+          onChangeText={text => setPanNumber(text.toUpperCase().slice(0, 10))}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          style={styles.withdrawInput}
+          editable={!submitting}
+          accessibilityLabel="PAN number"
+        />
         <View style={styles.withdrawSummary}>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Withdrawal</Text>
-            <Text style={styles.summaryValue}>{`₹${amount}.00`}</Text>
+            <Text style={styles.summaryValue}>{`₹${coinsValue.toFixed(2)}`}</Text>
           </View>
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Processing fee</Text>
-            <Text style={styles.summarySuccess}>₹0.00</Text>
+            <Text style={styles.summaryLabel}>{`TDS (${hasValidPan ? '1' : '20'}%)`}</Text>
+            <Text style={styles.summaryValue}>{`₹${tdsAmount.toFixed(2)}`}</Text>
           </View>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>You receive</Text>
-            <Text style={styles.summaryAccent}>{`₹${amount}.00`}</Text>
+            <Text style={styles.summaryAccent}>{`₹${netAmount.toFixed(2)}`}</Text>
           </View>
         </View>
-        <PrimaryButton 
-          label={submitting ? 'Requesting...' : `Confirm Withdrawal ₹${amount}`} 
-          onPress={handleRequestPayout} 
+        <PrimaryButton
+          label={submitting ? 'Requesting...' : 'Confirm Withdrawal'}
+          onPress={handleRequestPayout}
           disabled={submitting}
         />
       </Screen>
@@ -1434,23 +2082,135 @@ export function HostWithdrawalScreen({navigation}: ScreenProps) {
   );
 }
 
+function ToggleRow({label, value, disabled, onChange}: {label: string; value: boolean; disabled?: boolean; onChange: (value: boolean) => void}) {
+  return (
+    <View style={styles.settingsDetailRow}>
+      <Text style={[styles.settingsRowText, {flex: 1, paddingRight: 12}]}>{label}</Text>
+      <Switch
+        accessibilityLabel={label}
+        disabled={disabled}
+        value={value}
+        onValueChange={onChange}
+        trackColor={{false: Colors.surfaceHigh, true: Colors.primary}}
+      />
+    </View>
+  );
+}
+
+function OptionRow({label, value, options, disabled, onChange}: {label: string; value: string; options: Array<[string, string]>; disabled?: boolean; onChange: (value: string) => void}) {
+  return (
+    <View style={styles.settingsDetailRow}>
+      <View style={{flex: 1}}>
+        <Text style={styles.settingsRowText}>{label}</Text>
+        <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8}}>
+          {options.map(([key, text]) => (
+            <Pill key={key} label={text} active={value === key} onPress={disabled ? undefined : () => onChange(key)} />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function SettingsSafetyScreen({navigation}: ScreenProps) {
+  const {hidePhotos, setHidePhotos} = usePrivacy();
   const [loading, setLoading] = useState(true);
-  const [blockedUsers, setBlockedUsers] = useState<{userId: string; nickname: string; reason?: string}[]>([]);
+  const [meId, setMeId] = useState<string | null>(null);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [settings, setSettings] = useState<PrivacySettings | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const data = await getBlockedUsers();
-        setBlockedUsers(data);
-        setLoading(false);
+        const me = await getMe();
+        setMeId(me.userId);
+        setBlockedUsers(await getBlockedUsers(me.userId));
+        setSettings(await getSettings());
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load block list');
+        setError(err instanceof Error ? err.message : 'Failed to load settings');
+      } finally {
         setLoading(false);
       }
     })();
   }, []);
+
+  const changeSetting = async (patch: Partial<PrivacySettings>) => {
+    if (!settings || savingSettings) {
+      return;
+    }
+    const previous = settings;
+    const current: Omit<PrivacySettings, 'updatedAt'> = {
+      photoVisibility: settings.photoVisibility,
+      showOnlineStatus: settings.showOnlineStatus,
+      profileVisibility: settings.profileVisibility,
+      messagePermission: settings.messagePermission,
+      pushNewMessagesEnabled: settings.pushNewMessagesEnabled,
+      pushIncomingCallsEnabled: settings.pushIncomingCallsEnabled,
+      pushPayoutUpdatesEnabled: settings.pushPayoutUpdatesEnabled,
+    };
+    setSettings({...settings, ...patch});
+    setSavingSettings(true);
+    try {
+      setSettings(await updateSettings({...current, ...patch}));
+      setError(null);
+      setNotice('Settings saved');
+    } catch (err) {
+      setSettings(previous);
+      setNotice(null);
+      setError(err instanceof Error ? err.message : 'Could not save settings');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleUnblock = async (blockedUserId: string) => {
+    if (!meId || busyId) {
+      return;
+    }
+    setBusyId(blockedUserId);
+    try {
+      await unblockUser(meId, blockedUserId);
+      setBlockedUsers(current => current.filter(user => user.userId !== blockedUserId));
+      setError(null);
+      setNotice('User unblocked');
+    } catch (err) {
+      setNotice(null);
+      setError(err instanceof Error ? err.message : 'Failed to unblock user');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const resetToLogin = () => navigation.reset({index: 0, routes: [{name: 'Login'}]});
+
+  const handleLogout = async () => {
+    await clearAccessToken();
+    resetToLogin();
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert('Delete account', 'This permanently requests deletion of your account. Continue?', [
+      {text: 'Cancel', style: 'cancel'},
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteMyAccount();
+            await clearAccessToken();
+            resetToLogin();
+          } catch (err) {
+            setNotice(null);
+            setError(err instanceof Error ? err.message : 'Failed to delete account');
+          }
+        },
+      },
+    ]);
+  };
 
   if (loading) {
     return (
@@ -1465,48 +2225,88 @@ export function SettingsSafetyScreen({navigation}: ScreenProps) {
     <View style={styles.screen}>
       <Header title="Settings & Safety" onBack={() => navigation.goBack()} />
       <Screen>
-        {error && <Text style={[styles.inputLabel, {color: Colors.danger}]}>{error}</Text>}
+        {error && <Text accessibilityRole="alert" style={[styles.inputLabel, {color: Colors.error}]}>{error}</Text>}
+        {notice && <Text style={[styles.inputLabel, {color: Colors.success}]}>{notice}</Text>}
+        <Text style={styles.settingsSectionLabel}>Privacy & Calls</Text>
+        <View style={styles.settingsDetailRow}>
+          <View style={{flex: 1, paddingRight: 12}}>
+            <Text style={styles.settingsRowText}>Hide photos on this device</Text>
+            <Text style={styles.settingsDetailText}>
+              Shows initials instead of every profile photo in this app. Saved on this device only.
+            </Text>
+          </View>
+          <Switch
+            accessibilityLabel="Hide photos on this device"
+            value={hidePhotos}
+            onValueChange={value => {
+              setHidePhotos(value).catch(() => setError('Could not save this setting'));
+            }}
+            trackColor={{false: Colors.surfaceHigh, true: Colors.primary}}
+          />
+        </View>
+        {settings && (
+          <>
+            <OptionRow
+              label="Who can see my photo"
+              value={settings.photoVisibility}
+              options={[['EVERYONE', 'Everyone'], ['CONTACTS', 'Contacts'], ['NOBODY', 'Nobody']]}
+              disabled={savingSettings}
+              onChange={value => changeSetting({photoVisibility: value as PrivacySettings['photoVisibility']})}
+            />
+            <OptionRow
+              label="Profile visibility"
+              value={settings.profileVisibility}
+              options={[['PUBLIC', 'Public'], ['MATCHES_ONLY', 'Matches'], ['HIDDEN', 'Hidden']]}
+              disabled={savingSettings}
+              onChange={value => changeSetting({profileVisibility: value as PrivacySettings['profileVisibility']})}
+            />
+            <OptionRow
+              label="Who can message me"
+              value={settings.messagePermission}
+              options={[['EVERYONE', 'Everyone'], ['CONTACTS', 'Contacts'], ['NOBODY', 'Nobody']]}
+              disabled={savingSettings}
+              onChange={value => changeSetting({messagePermission: value as PrivacySettings['messagePermission']})}
+            />
+            <ToggleRow label="Show online status" value={settings.showOnlineStatus} disabled={savingSettings} onChange={value => changeSetting({showOnlineStatus: value})} />
+            <Text style={styles.settingsSectionLabel}>Notifications</Text>
+            <ToggleRow label="New messages" value={settings.pushNewMessagesEnabled} disabled={savingSettings} onChange={value => changeSetting({pushNewMessagesEnabled: value})} />
+            <ToggleRow label="Incoming calls" value={settings.pushIncomingCallsEnabled} disabled={savingSettings} onChange={value => changeSetting({pushIncomingCallsEnabled: value})} />
+            <ToggleRow label="Payout updates" value={settings.pushPayoutUpdatesEnabled} disabled={savingSettings} onChange={value => changeSetting({pushPayoutUpdatesEnabled: value})} />
+          </>
+        )}
         <Text style={styles.settingsSectionLabel}>Safety & Moderation</Text>
-        <TouchableOpacity style={styles.settingsDetailRow}>
-          <View>
+        <View style={styles.settingsDetailRow}>
+          <View style={{flex: 1}}>
             <Text style={styles.settingsRowText}>Block List</Text>
             <Text style={styles.settingsDetailText}>{blockedUsers.length} blocked user{blockedUsers.length !== 1 ? 's' : ''}</Text>
           </View>
-          <Text style={styles.settingsChevron}>›</Text>
+        </View>
+        {blockedUsers.map(user => (
+          <View key={user.userId} style={styles.earningsRow}>
+            <Text style={styles.earningsName} numberOfLines={1}>{user.nickname}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Unblock ${user.nickname}`}
+              disabled={busyId === user.userId}
+              hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}
+              onPress={() => handleUnblock(user.userId)}>
+              <Text style={[styles.settingsDetailText, {color: Colors.secondary}]}>{busyId === user.userId ? 'Unblocking…' : 'Unblock'}</Text>
+            </TouchableOpacity>
+          </View>
+        ))}
+        <Text style={styles.settingsSectionLabel}>Account</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.settingsDetailRow} onPress={handleLogout}>
+          <Text style={styles.settingsRowText}>Log Out</Text>
         </TouchableOpacity>
-        {blockedUsers.length > 0 && (
-          <View style={{marginTop: 12}}>
-            {blockedUsers.slice(0, 3).map(user => (
-              <View key={user.userId} style={styles.earningsRow}>
-                <Text style={styles.earningsName}>{user.nickname}</Text>
-                <Text style={styles.settingsDetailText}>{user.reason || 'Blocked'}</Text>
-              </View>
-            ))}
-            {blockedUsers.length > 3 && (
-              <Text style={styles.settingsDetailText}>+ {blockedUsers.length - 3} more</Text>
-            )}
-          </View>
-        )}
-        <TouchableOpacity style={styles.settingsDetailRow}>
-          <View>
-            <Text style={styles.settingsRowText}>Report History</Text>
-            <Text style={styles.settingsDetailText}>View submitted reports</Text>
-          </View>
-          <Text style={styles.settingsChevron}>›</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.settingsDetailRow}>
-          <View>
-            <Text style={styles.settingsRowText}>Safety Center</Text>
-            <Text style={styles.settingsDetailText}>Read community guidelines</Text>
-          </View>
-          <Text style={styles.settingsChevron}>›</Text>
+        <TouchableOpacity accessibilityRole="button" style={styles.settingsDetailRow} onPress={handleDeleteAccount}>
+          <Text style={[styles.settingsRowText, {color: Colors.error}]}>Delete Account</Text>
         </TouchableOpacity>
       </Screen>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create(withFonts({
   screen: {flex: 1, backgroundColor: Colors.background},
   screenInner: {flex: 1, width: '100%', alignSelf: 'center'},
   galleryContent: {flex: 1, width: '100%', alignSelf: 'center', paddingTop: 24},
@@ -1604,7 +2404,7 @@ const styles = StyleSheet.create({
   personCardBottom: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8},
   personTags: {flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5},
   personTag: {overflow: 'hidden', borderRadius: 12, backgroundColor: Colors.surfaceHigh, color: Colors.textSecondary, paddingHorizontal: 8, paddingVertical: 5, fontSize: 10, fontWeight: '600'},
-  personCallButton: {minHeight: 36, borderRadius: 18, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14},
+  personCallButton: {flexDirection: 'row', minHeight: 36, borderRadius: 18, backgroundColor: Colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14},
   personCallText: {color: Colors.onPrimary, fontSize: 12, fontWeight: '800'},
   bottomNav: {height: 72, flexDirection: 'row', borderTopWidth: 1, borderTopColor: Colors.border, backgroundColor: Colors.surfaceLow, paddingBottom: 6},
   bottomNavItem: {flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3},
@@ -1824,4 +2624,4 @@ const styles = StyleSheet.create({
   settingsSectionLabel: {marginTop: 16, marginBottom: 4, color: Colors.textSecondary, fontSize: 12, fontWeight: '800'},
   settingsDetailRow: {minHeight: 68, borderBottomWidth: 1, borderBottomColor: Colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'},
   settingsDetailText: {marginTop: 4, color: Colors.textMuted, fontSize: 11},
-});
+}));

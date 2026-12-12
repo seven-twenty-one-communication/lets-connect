@@ -119,8 +119,12 @@ export interface MeProfile {
   userId: string;
   nickname: string;
   avatarUrl: string;
+  photoHidden?: boolean;
   gender?: string;
   ageGroup?: string;
+  bio?: string;
+  city?: string;
+  topics?: string[];
   preferredLanguages: string[];
   role: 'USER' | 'LISTENER' | 'ADMIN';
 }
@@ -170,6 +174,38 @@ export type CallState =
   | 'BUSY'
   | 'FAILED';
 
+// Chat and voice-room controllers are mounted at /api/*, outside the /api/v1 base URL.
+export const API_ROOT_URL = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
+
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  messageText: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export async function getChatMessages(userA: string, userB: string): Promise<ChatMessage[]> {
+  const response = await apiClient.get<ChatMessage[]>(`${API_ROOT_URL}/api/chat/messages`, {
+    params: {userA, userB},
+  });
+  return response.data;
+}
+
+export async function sendChatMessage(
+  senderId: string,
+  recipientId: string,
+  messageText: string,
+): Promise<ChatMessage> {
+  const response = await apiClient.post<ChatMessage>(`${API_ROOT_URL}/api/chat/send`, {
+    senderId,
+    recipientId,
+    messageText,
+  });
+  return response.data;
+}
+
 export async function getMe(): Promise<MeProfile> {
   const response = await apiClient.get<MeProfile>('/me');
   return response.data;
@@ -180,10 +216,56 @@ export async function updateProfile(data: {
   avatarUrl?: string;
   gender?: string;
   ageGroup?: string;
+  bio?: string;
+  city?: string;
   preferredLanguages?: string[];
 }): Promise<MeProfile> {
   const response = await apiClient.patch<MeProfile>('/me', data);
   return response.data;
+}
+
+export type PhotoVisibility = 'EVERYONE' | 'CONTACTS' | 'NOBODY';
+export type ProfileVisibility = 'PUBLIC' | 'MATCHES_ONLY' | 'HIDDEN';
+export type MessagePermission = 'EVERYONE' | 'CONTACTS' | 'NOBODY';
+
+export interface PrivacySettings {
+  photoVisibility: PhotoVisibility;
+  showOnlineStatus: boolean;
+  profileVisibility: ProfileVisibility;
+  messagePermission: MessagePermission;
+  pushNewMessagesEnabled: boolean;
+  pushIncomingCallsEnabled: boolean;
+  pushPayoutUpdatesEnabled: boolean;
+  updatedAt?: string;
+}
+
+export async function getSettings(): Promise<PrivacySettings> {
+  const response = await apiClient.get<PrivacySettings>('/me/settings');
+  return response.data;
+}
+
+export async function updateSettings(settings: Omit<PrivacySettings, 'updatedAt'>): Promise<PrivacySettings> {
+  const response = await apiClient.put<PrivacySettings>('/me/settings', settings);
+  return response.data;
+}
+
+export interface Conversation {
+  peerUserId: string;
+  nickname: string;
+  avatarUrl: string | null;
+  photoHidden: boolean;
+  lastMessage: string;
+  lastMessageTime: string;
+  unreadCount: number;
+}
+
+export async function getConversations(page = 0, size = 30): Promise<Conversation[]> {
+  const response = await apiClient.get<Conversation[]>('/chats', {params: {page, size}});
+  return response.data;
+}
+
+export async function markChatRead(peerUserId: string): Promise<void> {
+  await apiClient.post(`/chats/${peerUserId}/read`);
 }
 
 export async function restoreSession(): Promise<boolean> {
@@ -250,6 +332,10 @@ export interface DiscoverHost {
   isOnline: boolean;
   isOnCall: boolean;
   ratingAvg: number;
+  /** Optional: only present if the server starts reporting photo hiding. */
+  photoHidden?: boolean;
+  totalReviews?: number;
+  totalCallsCompleted?: number;
   categories: Array<{id: number; name: string; slug: string}>;
 }
 
@@ -269,10 +355,12 @@ export async function getListenerProfile(userId: string): Promise<DiscoverHost> 
 }
 
 export async function applyAsHost(data: {
-  preferredLanguages: string[];
-  categories: string[];
+  userId: string;
+  bio?: string;
+  categoryIds: number[];
   pricePerMinuteCoins: number;
-}): Promise<{status: string; message: string}> {
+  payoutUpiId?: string;
+}): Promise<{status: string; listenerId: string}> {
   const response = await apiClient.post('/listeners/apply', data);
   return response.data;
 }
@@ -287,24 +375,6 @@ export async function updateListenerOnlineStatus(online: boolean): Promise<{stat
   return response.data;
 }
 
-export async function getPayouts(): Promise<{totalEarnings: number; availableBalance: number; pendingBalance: number}> {
-  const response = await apiClient.get('/payouts/my');
-  return response.data;
-}
-
-export async function requestPayout(data: {
-  amount: number;
-  method: 'Bank' | 'UPI';
-}): Promise<{status: string; message: string; payoutId: string}> {
-  const response = await apiClient.post('/payouts/request', data);
-  return response.data;
-}
-
-export async function getBlockedUsers(): Promise<{userId: string; nickname: string; reason?: string}[]> {
-  const response = await apiClient.get('/safety/blocks');
-  return response.data || [];
-}
-
 export async function getVoiceRooms(): Promise<{
   id: string;
   title: string;
@@ -316,7 +386,7 @@ export async function getVoiceRooms(): Promise<{
   hostAvatarUrl: string;
   isLive: boolean;
 }[]> {
-  const response = await apiClient.get('/rooms');
+  const response = await apiClient.get(`${API_ROOT_URL}/api/rooms`);
   return response.data || [];
 }
 
@@ -429,6 +499,7 @@ export interface CallHistoryItem {
   peerUserId: string;
   peerNickname: string;
   peerAvatarUrl: string;
+  peerPhotoHidden?: boolean;
   status: CallState;
   ratePerMinuteCoins: number;
   durationSeconds: number;
@@ -479,9 +550,8 @@ export async function getWalletTransactions(): Promise<CoinTransaction[]> {
 }
 
 export async function addTestCoins(userId: string, coins: number = 100): Promise<number> {
-  const rootUrl = API_BASE_URL.replace(/\/api\/v1\/?$/, '');
   const response = await apiClient.post<{newBalance: number}>(
-    `${rootUrl}/api/wallet/${userId}/add-test-coins`,
+    `${API_ROOT_URL}/api/wallet/${userId}/add-test-coins`,
     null,
     {params: {coins}},
   );
@@ -501,6 +571,10 @@ export async function getBlockedUsers(userId: string): Promise<BlockedUser[]> {
 
 export async function unblockUser(userId: string, blockedUserId: string): Promise<void> {
   await apiClient.delete(`/safety/${userId}/blocks/${blockedUserId}`);
+}
+
+export async function deleteMyAccount(): Promise<void> {
+  await apiClient.delete('/me');
 }
 
 export interface PayoutItem {
@@ -525,5 +599,58 @@ export async function requestPayout(payload: {
 
 export async function getMyPayouts(): Promise<PayoutItem[]> {
   const response = await apiClient.get<PayoutItem[]>('/payouts/my');
+  return response.data;
+}
+
+export interface RandomMatchStatus {
+  matchId?: string;
+  status: string;
+  sessionId?: string;
+  peerUserId?: string;
+  peerNickname?: string;
+}
+
+export async function startRandomMatch(topicId?: number): Promise<RandomMatchStatus> {
+  const response = await apiClient.post<RandomMatchStatus>('/matches/start', {
+    ...(topicId !== undefined ? {topicId} : {}),
+  });
+  return response.data;
+}
+
+export async function getRandomMatchStatus(): Promise<RandomMatchStatus> {
+  const response = await apiClient.get<RandomMatchStatus>('/matches/status');
+  return response.data;
+}
+
+export async function cancelRandomMatch(): Promise<void> {
+  await apiClient.post('/matches/cancel');
+}
+
+export interface PaymentOrderResponse {
+  orderId: string;
+  providerOrderId: string;
+  amountInr: number;
+  coinsToCredit: number;
+  status: string;
+}
+
+export async function createPaymentOrder(
+  coinPackageId: number,
+  idempotencyKey: string,
+): Promise<PaymentOrderResponse> {
+  const response = await apiClient.post<PaymentOrderResponse>(
+    '/payments/orders',
+    {coinPackageId},
+    {headers: {'Idempotency-Key': idempotencyKey}},
+  );
+  return response.data;
+}
+
+export async function verifyPaymentOrder(payload: {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+}): Promise<{status: string}> {
+  const response = await apiClient.post<{status: string}>('/payments/verify', payload);
   return response.data;
 }
