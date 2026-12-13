@@ -1,4 +1,4 @@
-name: Connecto CI Pipeline
+name: CallIn CI Pipeline
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: letsconnect-backend
+        working-directory: callin-backend
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: letsconnect-admin
+        working-directory: callin-admin
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: 20
           cache: 'npm'
-          cache-dependency-path: letsconnect-admin/package.json
+          cache-dependency-path: callin-admin/package.json
 
       - name: Install Dependencies
         run: npm ci
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: letsconnect-mobile
+        working-directory: callin-mobile
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -68,7 +68,7 @@ jobs:
         with:
           node-version: 20
           cache: 'npm'
-          cache-dependency-path: letsconnect-mobile/package.json
+          cache-dependency-path: callin-mobile/package.json
 
       - name: Install Dependencies
         run: npm ci

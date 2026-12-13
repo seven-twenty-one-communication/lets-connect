@@ -2,20 +2,20 @@ services:
   # 1. PostgreSQL Database
   postgres:
     image: postgres:16-alpine
-    container_name: letsconnect-postgres
+    container_name: callin-postgres
     restart: always
     environment:
-      POSTGRES_DB: ${DB_NAME:-letsconnect_db}
+      POSTGRES_DB: ${DB_NAME:-callin_db}
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASS:-postgrespassword}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./letsconnect-database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
-      - ./letsconnect-database/seed_data.sql:/docker-entrypoint-initdb.d/02_seed_data.sql
+      - ./callin-database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+      - ./callin-database/seed_data.sql:/docker-entrypoint-initdb.d/02_seed_data.sql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d letsconnect_db"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d callin_db"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -23,7 +23,7 @@ services:
   # 2. Redis for Presence & Billing Locks
   redis:
     image: redis:7-alpine
-    container_name: letsconnect-redis
+    container_name: callin-redis
     restart: always
     ports:
       - "6379:6379"
