@@ -1,5 +1,10 @@
 package com.letsconnect.app.config;
 
+import com.letsconnect.app.model.entity.AppSession;
+import com.letsconnect.app.model.entity.User;
+import com.letsconnect.app.model.enums.UserStatus;
+import com.letsconnect.app.repository.AppSessionRepository;
+import com.letsconnect.app.repository.UserRepository;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -17,17 +22,27 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.ZonedDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final byte[] secret;
+    private final UserRepository userRepository;
+    private final AppSessionRepository appSessionRepository;
 
-    public JwtAuthenticationFilter(@Value("${jwt.secret}") String secret) {
+    public JwtAuthenticationFilter(
+            @Value("${jwt.secret}") String secret,
+            UserRepository userRepository,
+            AppSessionRepository appSessionRepository
+    ) {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("JWT_SECRET must be at least 32 bytes");
         }
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
+        this.userRepository = userRepository;
+        this.appSessionRepository = appSessionRepository;
     }
 
     @Override
@@ -46,20 +61,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         .getPayload();
 
                 String subject = claims.getSubject();
-                String role = claims.get("role", String.class);
-                if (subject != null && role != null) {
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(
-                                    subject,
-                                    null,
-                                    List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                            );
-                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                String sessionIdClaim = claims.get("sessionId", String.class);
+                if (subject != null) {
+                    UUID userId = UUID.fromString(subject);
+                    User user = userRepository.findById(userId).orElse(null);
+                    boolean sessionValid = isSessionValid(sessionIdClaim, userId);
+                    if (user != null && user.getStatus() == UserStatus.ACTIVE && sessionValid) {
+                        UsernamePasswordAuthenticationToken authentication =
+                                new UsernamePasswordAuthenticationToken(
+                                        userId.toString(),
+                                        null,
+                                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+                                );
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
+                    } else {
+                        SecurityContextHolder.clearContext();
+                    }
                 }
             } catch (JwtException | IllegalArgumentException ignored) {
                 SecurityContextHolder.clearContext();
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isSessionValid(String sessionIdClaim, UUID userId) {
+        if (sessionIdClaim == null || sessionIdClaim.isBlank()) {
+            return true;
+        }
+        UUID sessionId = UUID.fromString(sessionIdClaim);
+        AppSession session = appSessionRepository.findById(sessionId).orElse(null);
+        return session != null
+                && session.getUser().getId().equals(userId)
+                && session.getRevokedAt() == null
+                && !session.getExpiresAt().isBefore(ZonedDateTime.now());
     }
 }

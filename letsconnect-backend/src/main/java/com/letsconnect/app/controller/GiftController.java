@@ -4,7 +4,9 @@ import com.letsconnect.app.model.entity.CallSession;
 import com.letsconnect.app.model.entity.Gift;
 import com.letsconnect.app.model.entity.GiftTransaction;
 import com.letsconnect.app.model.entity.User;
+import com.letsconnect.app.model.enums.CallStatus;
 import com.letsconnect.app.model.enums.TransactionType;
+import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.GiftRepository;
 import com.letsconnect.app.repository.GiftTransactionRepository;
@@ -26,7 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/gifts")
+@RequestMapping({"/api/gifts", "/api/v1/gifts"})
 @RequiredArgsConstructor
 public class GiftController {
 
@@ -52,24 +54,32 @@ public class GiftController {
                 .orElseThrow(() -> new IllegalArgumentException("Sender not found"));
         User recipient = userRepository.findById(request.getRecipientId())
                 .orElseThrow(() -> new IllegalArgumentException("Recipient not found"));
+        if (sender.getId().equals(recipient.getId())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "You cannot send a gift to yourself"));
+        }
+        if (sender.getStatus() != UserStatus.ACTIVE || recipient.getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body(Map.of("message", "Gift sending is not allowed"));
+        }
         if (userBlockRepository.existsBlockBetween(sender.getId(), recipient.getId())) {
             return ResponseEntity.status(403).body(Map.of("message", "Gift sending is not allowed"));
         }
         Gift gift = giftRepository.findById(request.getGiftId())
                 .orElseThrow(() -> new IllegalArgumentException("Gift not found"));
-        if (gift.getCoinPrice() <= 0) {
+        if (!Boolean.TRUE.equals(gift.getIsActive())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Gift is no longer available"));
+        }
+        if (gift.getCoinPrice() == null || gift.getCoinPrice() <= 0) {
             return ResponseEntity.badRequest().body(Map.of("message", "Gift price is invalid"));
         }
 
         CallSession session = null;
         if (request.getCallSessionId() != null) {
             session = callSessionRepository.findById(request.getCallSessionId()).orElse(null);
-            if (session == null
-                    || (session.getStatus() != com.letsconnect.app.model.enums.CallStatus.CONNECTED)
-                    || !(session.getCaller().getId().equals(sender.getId())
-                    && session.getListener().getId().equals(recipient.getId()))
-                    && !(session.getListener().getId().equals(sender.getId())
-                    && session.getCaller().getId().equals(recipient.getId()))) {
+            boolean participantsMatch = session != null && (
+                    (session.getCaller().getId().equals(sender.getId()) && session.getListener().getId().equals(recipient.getId()))
+                            || (session.getListener().getId().equals(sender.getId()) && session.getCaller().getId().equals(recipient.getId()))
+            );
+            if (session == null || session.getStatus() != CallStatus.CONNECTED || !participantsMatch) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Gift call session is invalid"));
             }
         }
@@ -112,9 +122,9 @@ public class GiftController {
             messagingTemplate.convertAndSend("/topic/call/" + session.getId(), Map.of(
                     "type", "GIFT_SENT",
                     "giftName", gift.getName(),
-                    "emoji", gift.getEmoji(),
-                    "animationEffect", gift.getAnimationEffect(),
-                    "senderNickname", sender.getNickname(),
+                    "emoji", gift.getEmoji() == null ? "" : gift.getEmoji(),
+                    "animationEffect", gift.getAnimationEffect() == null ? "" : gift.getAnimationEffect(),
+                    "senderNickname", sender.getNickname() == null ? "" : sender.getNickname(),
                     "timestamp", System.currentTimeMillis()
             ));
         }

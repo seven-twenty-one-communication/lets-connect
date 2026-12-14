@@ -1,12 +1,12 @@
 package com.letsconnect.app.service;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-@Profile("!dev & !test")
+@ConditionalOnProperty(name = "integrations.mock.otp", havingValue = "false", matchIfMissing = true)
 public class UnavailableOtpService implements OtpService {
     @Override
     public String sendOtp(String phoneNumber) {

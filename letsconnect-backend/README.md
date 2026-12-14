@@ -1,40 +1,43 @@
-# LetsConnect backend
+# LetsConnect Backend (MVP Sandbox & Production Ready)
 
-Spring Boot REST and STOMP backend for LetsConnect voice conversations. The local `dev` profile uses an in-memory H2 database and development-only substitutes for SMS OTP, Agora tokens, and Play purchases.
+Spring Boot REST + WebSocket backend for LetsConnect 1-on-1 voice conversations. Supports both **zero-setup MVP Sandbox Mode** (dummy OTP, dummy payment checkout, dummy Agora audio, auto-seeded verified hosts) and **Production Mode** where each third-party provider can be enabled independently via environment variables.
 
-## Run locally
+## 1. Quick Local MVP Launch (Zero Setup — H2 In-Memory DB)
 
-From this directory in PowerShell:
-
-```powershell
-.\gradlew.bat bootRun --args='--spring.profiles.active=dev'
+```bash
+./gradlew bootRun --args='--spring.profiles.active=dev'
 ```
 
-The dev database and seeded categories, gifts, and coin packages are reset when the process stops. The fixed OTP is `123456`; it expires after five minutes and is single-use. Authenticate with the JWT returned by `/api/auth/verify-otp` and send it as `Authorization: Bearer <token>` for every other API.
+What is automatically active in `dev` profile:
+- **Dummy OTP**: Fixed OTP `123456` (shown automatically in the app's Sandbox banner)
+- **Welcome Coins**: Every new signup receives `50` starter coins
+- **Seeded Data**: 6 verified online Companion Hosts across Hindi, English, Marathi, Tamil, Telugu, and Bengali + 6 topics + 4 virtual gifts + 4 coin packs
+- **Dummy Payment Gateway / Play Billing**: Tap any coin pack in the app to credit real DB coins and record `PLAY_PURCHASE` ledger entries via `/api/v1/me/wallet/verify-play-purchase`
+- **Dummy Agora Audio + Live Billing**: Calls auto-connect after ringing via `/api/v1/calls/{callId}/sandbox-connect` and run real per-minute coin debits (60% host share / 40% platform commission) and real in-call gifts
 
-For local purchase testing, use product IDs returned by `GET /api/wallet/packages`, set `signedData` to `MOCK_PURCHASE:<orderId>`, and `signature` to `MOCK`. The development-only `/api/wallet/{userId}/add-test-coins` endpoint is also available.
+## 2. Cloud MVP Deployment (Real PostgreSQL + Dummy Providers)
 
-To try listener calls, create a user, submit `/api/listeners/apply`, then use the dev-only authenticated endpoint `/api/dev/listener/verify` and `/api/listeners/{userId}/toggle-online`. Listener calls are charged one minute when accepted and then once per elapsed minute. Voice room join returns the same mock token format.
+Deploy with PostgreSQL (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, `JWT_SECRET`) and enable only the sandbox mocks you still need:
 
-For STOMP at `/ws-calling`, send the bearer token in the `CONNECT` frame's `Authorization` header. Subscriptions are limited to the authenticated user's listener/chat channel, call sessions they participate in, and rooms they have joined.
+```bash
+MOCK_OTP=true
+MOCK_EXPOSE_DEBUG_OTP=true
+MOCK_PLAY_BILLING=true
+MOCK_VOICE=true
+MOCK_AUTO_ACCEPT_CALLS=true
+MOCK_SEED_DEMO_HOSTS=true
+MOCK_WELCOME_COINS=50
+```
 
-Admin KYC/report endpoints require a user whose `users.role` is `ADMIN`; provision admin accounts out-of-band rather than exposing a public role-change API.
+## 3. Switching to Real Production Providers Later
 
-## Implemented API areas
-
-- OTP login and user profile editing
-- Listener applications, KYC review, listener discovery, and online presence
-- Private calls, call signaling, minute billing, and wallet transaction history
-- Public voice-room creation/join/leave and participant signaling
-- Chat, gifts, and coin packages
-- User blocks, reports, and admin report review
-
-## External services and deployment
-
-The dev profile does not send SMS, connect audio, or verify a real Play purchase. Mock Agora tokens are placeholders and cannot join an actual audio channel. Outside `dev`/`test`, OTP requests return `503` until an OTP provider is configured; real Agora credentials and `GOOGLE_PLAY_PUBLIC_LICENSE_KEY` are required for those integrations. Before release, replace the mock adapters, use Google Play's server-side purchase verification, set `JWT_SECRET` to a strong secret of at least 32 bytes, and provide PostgreSQL connection variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`).
+Flip each mock flag to `false` one at a time as you configure each provider:
+1. **Real OTP**: Set `MOCK_OTP=false`, `MOCK_EXPOSE_DEBUG_OTP=false` and plug your SMS provider (MSG91 / Twilio / Firebase) into an `OtpService` implementation.
+2. **Real Agora Audio**: Set `MOCK_VOICE=false`, `MOCK_AUTO_ACCEPT_CALLS=false`, `AGORA_APP_ID`, and `AGORA_APP_CERTIFICATE`. The React Native `agoraService.ts` adapter automatically switches from sandbox audio to `react-native-agora`.
+3. **Real Google Play / Payment Gateway**: Set `MOCK_PLAY_BILLING=false` and `GOOGLE_PLAY_PUBLIC_LICENSE_KEY` (RSA public key from Play Console).
 
 ## Tests
 
-```powershell
-.\gradlew.bat test --no-daemon
+```bash
+./gradlew test --no-daemon
 ```

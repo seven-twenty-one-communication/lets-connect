@@ -8,6 +8,7 @@ import com.letsconnect.app.model.entity.ListenerProfile;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.enums.CallStatus;
 import com.letsconnect.app.model.enums.DisconnectReason;
+import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
@@ -21,11 +22,15 @@ import com.letsconnect.app.service.WalletService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.ZonedDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -45,27 +50,45 @@ public class CallController {
     private final WalletService walletService;
     private final AuthenticatedUser authenticatedUser;
 
+    @Value("${integrations.mock.voice:false}")
+    private boolean mockVoice;
+
+    @Value("${integrations.mock.auto-accept-calls:false}")
+    private boolean autoAcceptCalls;
+
     @PostMapping({"", "/initiate"})
     @Transactional
     public ResponseEntity<?> initiateCall(@Valid @RequestBody CallInitiateRequest request) {
         authenticatedUser.require(request.getCallerId());
         User caller = userRepository.findById(request.getCallerId())
                 .orElseThrow(() -> new IllegalArgumentException("Caller not found"));
+        if (caller.getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body("Account is not active");
+        }
+        if (caller.getId().equals(request.getListenerId())) {
+            return ResponseEntity.badRequest().body("You cannot start a call with yourself");
+        }
+        if (callSessionRepository.existsActiveCallForUser(caller.getId(), List.of(CallStatus.RINGING, CallStatus.CONNECTED))) {
+            return ResponseEntity.status(409).body("You already have an active call in progress");
+        }
 
         ListenerProfile listenerProfile = listenerProfileRepository.findByUserIdForUpdate(request.getListenerId())
                 .orElseThrow(() -> new IllegalArgumentException("Listener profile not found"));
 
+        if (listenerProfile.getUser().getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.badRequest().body("Listener is currently unavailable");
+        }
         if (userBlockRepository.existsBlockBetween(caller.getId(), listenerProfile.getUser().getId())) {
             return ResponseEntity.status(403).body("This call is not allowed");
         }
         if (listenerProfile.getKycStatus() != com.letsconnect.app.model.enums.KycStatus.VERIFIED) {
             return ResponseEntity.badRequest().body("Listener is not verified");
         }
-        if (!listenerProfile.getIsOnline()) {
+        if (!Boolean.TRUE.equals(listenerProfile.getIsOnline())) {
             return ResponseEntity.badRequest().body("Listener is currently offline");
         }
-        if (listenerProfile.getIsOnCall()) {
-            return ResponseEntity.badRequest().body("Listener is currently busy on another call");
+        if (Boolean.TRUE.equals(listenerProfile.getIsOnCall())) {
+            return ResponseEntity.status(409).body("Listener is currently busy on another call");
         }
 
         // Enforce minimum balance
@@ -207,24 +230,116 @@ public class CallController {
         }
         authenticatedUser.requireParticipant(session.getCaller().getId(), session.getListener().getId());
 
-        session.setStatus(CallStatus.COMPLETED);
+        CallStatus previousStatus = session.getStatus();
+        boolean wasConnected = previousStatus == CallStatus.CONNECTED;
+        session.setStatus(wasConnected ? CallStatus.COMPLETED : CallStatus.MISSED);
         session.setEndedAt(ZonedDateTime.now());
-        if (session.getConnectedAt() != null) {
+        if (wasConnected && session.getConnectedAt() != null) {
             session.setDurationSeconds(Math.toIntExact(Math.max(
                     0,
                     java.time.Duration.between(session.getConnectedAt(), session.getEndedAt()).getSeconds()
             )));
+        } else {
+            session.setDurationSeconds(0);
         }
         session.setDisconnectReason(reason);
         callSessionRepository.save(session);
 
-        // Free the listener
+        // Free the listener and update completed call count
         listenerProfileRepository.findByUserId(session.getListener().getId()).ifPresent(profile -> {
             profile.setIsOnCall(false);
+            if (wasConnected) {
+                int completed = profile.getTotalCallsCompleted() == null ? 0 : profile.getTotalCallsCompleted();
+                profile.setTotalCallsCompleted(completed + 1);
+            }
             listenerProfileRepository.save(profile);
         });
 
         signalingService.sendCallEnded(session.getId(), reason.name(), session.getDurationSeconds());
         return ResponseEntity.ok("Call ended successfully");
+    }
+
+    @GetMapping("/{callId}")
+    @Transactional(readOnly = true)
+    public ResponseEntity<?> getCallStatus(@PathVariable UUID callId) {
+        CallSession session = callSessionRepository.findById(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Call session not found"));
+        authenticatedUser.requireParticipant(session.getCaller().getId(), session.getListener().getId());
+
+        int duration = session.getDurationSeconds() != null ? session.getDurationSeconds() : 0;
+        if (session.getStatus() == CallStatus.CONNECTED && session.getConnectedAt() != null) {
+            duration = Math.toIntExact(Math.max(
+                    0,
+                    java.time.Duration.between(session.getConnectedAt(), ZonedDateTime.now()).getSeconds()
+            ));
+        }
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("callSessionId", session.getId());
+        body.put("channelName", session.getChannelName());
+        body.put("status", session.getStatus().name());
+        body.put("durationSeconds", duration);
+        body.put("ratePerMinuteCoins", session.getRatePerMinuteCoins());
+        body.put("totalCoinsCharged", session.getTotalCoinsCharged());
+        body.put("callerBalance", walletService.getBalance(session.getCaller().getId()));
+        body.put("disconnectReason", session.getDisconnectReason() != null ? session.getDisconnectReason().name() : null);
+        return ResponseEntity.ok(body);
+    }
+
+    /**
+     * Sandbox-only helper that simulates the companion answering a ringing call when mock voice
+     * and auto-accept are enabled. Triggers real first-minute coin billing.
+     */
+    @PostMapping("/{callId}/sandbox-connect")
+    @Transactional
+    public ResponseEntity<?> sandboxConnectCall(@PathVariable UUID callId) {
+        if (!mockVoice || !autoAcceptCalls) {
+            return ResponseEntity.status(403).body(Map.of("message", "Sandbox auto-connect is disabled in this environment"));
+        }
+        CallSession session = callSessionRepository.findByIdForUpdate(callId)
+                .orElseThrow(() -> new IllegalArgumentException("Call session not found"));
+        authenticatedUser.requireParticipant(session.getCaller().getId(), session.getListener().getId());
+
+        if (session.getStatus() == CallStatus.CONNECTED) {
+            return ResponseEntity.ok(CallTokenResponse.builder()
+                    .callSessionId(session.getId())
+                    .channelName(session.getChannelName())
+                    .agoraAppId(agoraTokenService.getAppId())
+                    .agoraToken(agoraTokenService.buildToken(session.getChannelName(), 0))
+                    .ratePerMinuteCoins(session.getRatePerMinuteCoins())
+                    .callerBalance(walletService.getBalance(session.getCaller().getId()))
+                    .build());
+        }
+        if (session.getStatus() != CallStatus.RINGING) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Call is no longer ringing"));
+        }
+
+        session.setStatus(CallStatus.CONNECTED);
+        session.setConnectedAt(ZonedDateTime.now());
+        callSessionRepository.save(session);
+
+        if (!billingProcessor.startCall(session.getId())) {
+            session.setStatus(CallStatus.COMPLETED);
+            session.setEndedAt(ZonedDateTime.now());
+            session.setDisconnectReason(DisconnectReason.BALANCE_EXHAUSTED);
+            listenerProfileRepository.findByUserId(session.getListener().getId()).ifPresent(profile -> {
+                profile.setIsOnCall(false);
+                listenerProfileRepository.save(profile);
+            });
+            callSessionRepository.save(session);
+            signalingService.sendCallEnded(session.getId(), "BALANCE_EXHAUSTED", 0);
+            return ResponseEntity.badRequest().body(Map.of("message", "Insufficient coin balance to connect the call"));
+        }
+
+        String token = agoraTokenService.buildToken(session.getChannelName(), 0);
+        signalingService.sendCallAccepted(session.getId(), token, session.getChannelName());
+        return ResponseEntity.ok(CallTokenResponse.builder()
+                .callSessionId(session.getId())
+                .channelName(session.getChannelName())
+                .agoraAppId(agoraTokenService.getAppId())
+                .agoraToken(token)
+                .ratePerMinuteCoins(session.getRatePerMinuteCoins())
+                .callerBalance(walletService.getBalance(session.getCaller().getId()))
+                .build());
     }
 }

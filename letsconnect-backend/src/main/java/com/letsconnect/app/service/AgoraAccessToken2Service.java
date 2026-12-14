@@ -125,6 +125,9 @@ public class AgoraAccessToken2Service {
     }
 
     public String getAppId() {
+        if (mockVoice && (appId == null || appId.isBlank())) {
+            return "sandbox-mock-agora-app";
+        }
         return appId;
     }
 }

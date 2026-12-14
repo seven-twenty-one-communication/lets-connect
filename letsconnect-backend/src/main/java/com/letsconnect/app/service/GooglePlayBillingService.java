@@ -1,5 +1,7 @@
 package com.letsconnect.app.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.letsconnect.app.model.enums.TransactionType;
 import com.letsconnect.app.model.entity.PlayPurchase;
 import com.letsconnect.app.repository.CoinPackageRepository;
@@ -30,6 +32,7 @@ public class GooglePlayBillingService {
     private final PlayPurchaseRepository playPurchaseRepository;
     private final UserRepository userRepository;
     private final EntityManager entityManager;
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${google.play.public-license-key:}")
     private String base64EncodedPublicKey;
@@ -82,7 +85,7 @@ public class GooglePlayBillingService {
             return false;
         }
 
-        // 2. Cryptographic RSA Signature Verification
+        // 2. Cryptographic RSA Signature & Signed Receipt Payload Verification
         if (mockBilling) {
             if (!("MOCK_PURCHASE:" + orderId).equals(signedData) || !"MOCK".equals(signature)) {
                 log.warn("Rejected malformed mock purchase for order {}", orderId);
@@ -90,8 +93,9 @@ public class GooglePlayBillingService {
             }
         } else {
             if (base64EncodedPublicKey.isBlank()
-                    || !verifySignature(base64EncodedPublicKey, signedData, signature)) {
-                log.error("Google Play purchase signature verification failed for order {}", orderId);
+                    || !verifySignature(base64EncodedPublicKey, signedData, signature)
+                    || !verifySignedReceiptPayload(signedData, orderId, productId)) {
+                log.error("Google Play purchase verification failed for order {}", orderId);
                 return false;
             }
         }
@@ -117,6 +121,21 @@ public class GooglePlayBillingService {
 
         log.info("Successfully credited {} coins for order {} to user {}", coinsToCredit, orderId, userId);
         return true;
+    }
+
+    private boolean verifySignedReceiptPayload(String signedData, String expectedOrderId, String expectedProductId) {
+        try {
+            JsonNode receipt = objectMapper.readTree(signedData);
+            String receiptOrderId = receipt.path("orderId").asText("");
+            String receiptProductId = receipt.path("productId").asText("");
+            int purchaseState = receipt.path("purchaseState").asInt(0);
+            return expectedOrderId.equals(receiptOrderId)
+                    && expectedProductId.equals(receiptProductId)
+                    && purchaseState == 0;
+        } catch (Exception e) {
+            log.warn("Failed to parse signed Google Play receipt JSON: {}", e.getMessage());
+            return false;
+        }
     }
 
     private boolean verifySignature(String base64PublicKey, String signedData, String signature) {

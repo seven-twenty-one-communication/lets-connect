@@ -2,6 +2,7 @@ package com.letsconnect.app.controller;
 
 import com.letsconnect.app.model.entity.ListenerProfile;
 import com.letsconnect.app.model.enums.KycStatus;
+import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
@@ -49,14 +50,17 @@ public class DiscoveryController {
                         categoryId,
                         true
                 ).stream()
+                .filter(profile -> profile.getUser().getStatus() == UserStatus.ACTIVE)
                 .filter(profile -> !viewerId.equals(profile.getUser().getId()))
                 .filter(profile -> !userBlockRepository.existsBlockBetween(
                         viewerId,
                         profile.getUser().getId()
                 ))
                 .filter(profile -> language == null || language.isBlank()
-                        || profile.getUser().getPreferredLanguages().contains(language.trim()))
-                .filter(profile -> !Boolean.FALSE.equals(profile.getIsOnline()))
+                        || (profile.getUser().getPreferredLanguages() != null
+                        && profile.getUser().getPreferredLanguages().stream()
+                        .anyMatch(lang -> lang.equalsIgnoreCase(language.trim()))))
+                .filter(profile -> Boolean.TRUE.equals(profile.getIsOnline()))
                 .map(this::publicProjection)
                 .toList());
     }
@@ -64,13 +68,13 @@ public class DiscoveryController {
     private Map<String, Object> publicProjection(ListenerProfile profile) {
         return Map.of(
                 "userId", profile.getUser().getId(),
-                "nickname", profile.getUser().getNickname(),
-                "avatarUrl", profile.getUser().getAvatarUrl(),
-                "languages", profile.getUser().getPreferredLanguages(),
+                "nickname", profile.getUser().getNickname() == null ? "" : profile.getUser().getNickname(),
+                "avatarUrl", profile.getUser().getAvatarUrl() == null ? "" : profile.getUser().getAvatarUrl(),
+                "languages", profile.getUser().getPreferredLanguages() == null ? List.of() : profile.getUser().getPreferredLanguages(),
                 "bio", profile.getBio() == null ? "" : profile.getBio(),
                 "pricePerMinuteCoins", profile.getPricePerMinuteCoins(),
-                "isOnline", profile.getIsOnline(),
-                "isOnCall", profile.getIsOnCall(),
+                "isOnline", Boolean.TRUE.equals(profile.getIsOnline()),
+                "isOnCall", Boolean.TRUE.equals(profile.getIsOnCall()),
                 "ratingAvg", profile.getRatingAvg(),
                 "categories", profile.getCategories().stream()
                         .filter(category -> Boolean.TRUE.equals(category.getIsActive()))

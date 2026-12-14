@@ -1,0 +1,6 @@
+{
+  "name": "LetsConnect",
+  "description": "Anonymous 1-on-1 voice calling, social friendship, and live audio rooms across India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

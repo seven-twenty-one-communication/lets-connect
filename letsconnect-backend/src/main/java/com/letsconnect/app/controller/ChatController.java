@@ -2,6 +2,7 @@ package com.letsconnect.app.controller;
 
 import com.letsconnect.app.model.entity.ChatMessage;
 import com.letsconnect.app.model.entity.User;
+import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.ChatMessageRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserRepository;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import java.util.HashMap;
 
 @RestController
-@RequestMapping("/api/chat")
+@RequestMapping({"/api/chat", "/api/v1/chat"})
 @RequiredArgsConstructor
 public class ChatController {
 
@@ -53,6 +54,12 @@ public class ChatController {
                 .orElseThrow(() -> new IllegalArgumentException("Sender not found"));
         User recipient = userRepository.findById(request.getRecipientId())
                 .orElseThrow(() -> new IllegalArgumentException("Recipient not found"));
+        if (sender.getId().equals(recipient.getId())) {
+            return ResponseEntity.badRequest().body(Map.of("message", "You cannot send a message to yourself"));
+        }
+        if (sender.getStatus() != UserStatus.ACTIVE || recipient.getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body(Map.of("message", "Messaging is not allowed"));
+        }
         if (userBlockRepository.existsBlockBetween(sender.getId(), recipient.getId())) {
             return ResponseEntity.status(403).body(Map.of("message", "Messaging is not allowed"));
         }
@@ -60,7 +67,7 @@ public class ChatController {
         ChatMessage message = ChatMessage.builder()
                 .sender(sender)
                 .recipient(recipient)
-                .messageText(request.getMessageText())
+                .messageText(request.getMessageText().trim())
                 .isRead(false)
                 .build();
 
@@ -71,8 +78,8 @@ public class ChatController {
                 "type", "NEW_CHAT_MESSAGE",
                 "messageId", message.getId(),
                 "senderId", sender.getId(),
-                "senderNickname", sender.getNickname(),
-                "senderAvatar", sender.getAvatarUrl(),
+                "senderNickname", sender.getNickname() == null ? "" : sender.getNickname(),
+                "senderAvatar", sender.getAvatarUrl() == null ? "" : sender.getAvatarUrl(),
                 "messageText", message.getMessageText(),
                 "timestamp", System.currentTimeMillis()
         ));

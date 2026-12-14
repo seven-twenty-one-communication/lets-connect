@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
@@ -47,17 +48,52 @@ public class AuthController {
     @Value("${jwt.expiration-ms:2592000000}")
     private long jwtExpirationMs;
 
+    @Value("${integrations.mock.otp:false}")
+    private boolean mockOtp;
+
+    @Value("${integrations.mock.expose-debug-otp:false}")
+    private boolean exposeDebugOtp;
+
+    @Value("${integrations.mock.play-billing:false}")
+    private boolean mockPayments;
+
+    @Value("${integrations.mock.voice:false}")
+    private boolean mockVoice;
+
+    @Value("${integrations.mock.auto-accept-calls:false}")
+    private boolean autoAcceptCalls;
+
+    @Value("${integrations.mock.welcome-coins:0}")
+    private long welcomeCoins;
+
+    @GetMapping("/config")
+    public ResponseEntity<Map<String, Object>> getRuntimeConfig() {
+        boolean sandboxMode = mockOtp || mockPayments || mockVoice;
+        return ResponseEntity.ok(Map.of(
+                "sandboxMode", sandboxMode,
+                "mockOtp", mockOtp,
+                "mockPayments", mockPayments,
+                "mockVoice", mockVoice,
+                "autoAcceptCalls", autoAcceptCalls
+        ));
+    }
+
     @PostMapping("/send-otp")
     public ResponseEntity<?> sendOtp(@Valid @RequestBody SendOtpRequest request) {
-        otpService.sendOtp(request.getPhoneNumber());
+        String debugOtp = otpService.sendOtp(request.getPhoneNumber());
         Map<String, Object> response = new HashMap<>(Map.of(
                 "status", "SUCCESS",
                 "message", "OTP sent successfully"
         ));
+        if (exposeDebugOtp && debugOtp != null && !debugOtp.isBlank()) {
+            response.put("debugOtp", debugOtp);
+            response.put("sandboxMode", true);
+        }
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/verify-otp")
+    @Transactional
     public ResponseEntity<?> verifyOtp(@Valid @RequestBody VerifyOtpRequest request) {
         String phone = request.getPhoneNumber();
         if (!otpService.verifyOtp(phone, request.getOtp())) {
@@ -82,12 +118,15 @@ public class AuthController {
                     .build();
             user = userRepository.save(user);
 
+            long initialCoins = Math.max(0L, welcomeCoins);
             Wallet wallet = Wallet.builder()
                     .user(user)
-                    .coinBalance(0L)
+                    .coinBalance(initialCoins)
                     .earnedCoinsBalance(0L)
                     .build();
             walletRepository.save(wallet);
+        } else if (user.getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body(Map.of("message", "Account is not active"));
         }
 
         SessionPair sessionPair = issueSessionPair(user);
@@ -96,7 +135,7 @@ public class AuthController {
 
         Long currentBalance = walletRepository.findByUserId(user.getId())
                 .map(Wallet::getCoinBalance)
-                .orElse(0L);
+                .orElse(isNewUser ? Math.max(0L, welcomeCoins) : 0L);
 
         Map<String, Object> response = new HashMap<>();
         response.put("accessToken", jwtToken);
@@ -118,6 +157,7 @@ public class AuthController {
     }
 
     @PostMapping("/sessions/refresh")
+    @Transactional
     public ResponseEntity<?> refreshSession(@Valid @RequestBody RefreshSessionRequest request) {
         String refreshTokenHash = hashRefreshToken(request.getRefreshToken());
         AppSession existing = appSessionRepository.findByRefreshTokenHash(refreshTokenHash).orElse(null);
@@ -142,18 +182,17 @@ public class AuthController {
     }
 
     @DeleteMapping("/sessions/current")
+    @Transactional
     public ResponseEntity<?> revokeCurrentSession() {
         UUID userId = authenticatedUser.currentUserId();
         User user = userRepository.findById(userId).orElse(null);
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
-        appSessionRepository.findAll().stream()
-                .filter(session -> session.getUser().getId().equals(userId) && session.getRevokedAt() == null)
-                .forEach(session -> {
-                    session.setRevokedAt(ZonedDateTime.now());
-                    appSessionRepository.save(session);
-                });
+        ZonedDateTime now = ZonedDateTime.now();
+        List<AppSession> activeSessions = appSessionRepository.findByUserIdAndRevokedAtIsNull(userId);
+        activeSessions.forEach(session -> session.setRevokedAt(now));
+        appSessionRepository.saveAll(activeSessions);
         return ResponseEntity.ok(Map.of("status", "REVOKED"));
     }
 

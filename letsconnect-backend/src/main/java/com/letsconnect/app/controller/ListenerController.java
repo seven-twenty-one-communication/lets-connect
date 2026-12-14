@@ -4,6 +4,7 @@ import com.letsconnect.app.model.entity.ListenerProfile;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.enums.KycStatus;
 import com.letsconnect.app.model.enums.UserRole;
+import com.letsconnect.app.model.enums.UserStatus;
 import com.letsconnect.app.repository.CategoryRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
@@ -46,7 +47,10 @@ public class ListenerController {
                 categoryId,
                 isOnline
         );
-        return ResponseEntity.ok(listeners.stream().map(this::listenerResponse).toList());
+        return ResponseEntity.ok(listeners.stream()
+                .filter(profile -> profile.getUser().getStatus() == UserStatus.ACTIVE)
+                .map(this::listenerResponse)
+                .toList());
     }
 
     @PostMapping("/apply")
@@ -57,32 +61,68 @@ public class ListenerController {
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
-        List<com.letsconnect.app.model.entity.Category> categories =
-                categoryRepository.findAllById(request.getCategoryIds());
-        if (categories.size() != request.getCategoryIds().stream().distinct().count()
-                || categories.stream().anyMatch(category -> !Boolean.TRUE.equals(category.getIsActive()))) {
-            return ResponseEntity.badRequest().body(Map.of("message", "One or more categories are invalid"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body(Map.of("message", "Account is not active"));
+        }
+
+        List<com.letsconnect.app.model.entity.Category> categories;
+        if (request.getCategoryIds() != null && !request.getCategoryIds().isEmpty()) {
+            categories = categoryRepository.findAllById(request.getCategoryIds());
+            if (categories.size() != request.getCategoryIds().stream().distinct().count()
+                    || categories.stream().anyMatch(category -> !Boolean.TRUE.equals(category.getIsActive()))) {
+                return ResponseEntity.badRequest().body(Map.of("message", "One or more categories are invalid"));
+            }
+        } else {
+            categories = categoryRepository.findByIsActiveTrueOrderByDisplayOrderAsc();
         }
 
         ListenerProfile profile = listenerProfileRepository.findByUserId(user.getId()).orElse(null);
         if (profile != null && profile.getKycStatus() == KycStatus.VERIFIED) {
             return ResponseEntity.badRequest().body(Map.of("message", "Verified listener profile cannot be reapplied"));
         }
+
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            user.setNickname(request.getFullName().trim());
+        }
+        if (request.getGender() != null && !request.getGender().isBlank()) {
+            user.setGender(request.getGender().trim());
+        }
+        if (request.getLanguages() != null && !request.getLanguages().isEmpty()) {
+            user.setPreferredLanguages(request.getLanguages().stream()
+                    .map(String::trim)
+                    .filter(lang -> !lang.isEmpty())
+                    .distinct()
+                    .toList());
+        }
+        userRepository.save(user);
+
         if (profile == null) {
             profile = ListenerProfile.builder().user(user).build();
         }
-        profile.setBio(request.getBio());
+        String resolvedBio = (request.getBio() != null && !request.getBio().isBlank())
+                ? request.getBio().trim()
+                : "Friendly LetsConnect host available during " + (request.getPreferredTimeSlots() != null && !request.getPreferredTimeSlots().isBlank()
+                        ? request.getPreferredTimeSlots().trim()
+                        : "flexible hours") + ".";
+        profile.setBio(resolvedBio);
         profile.setVoiceIntroUrl(request.getVoiceIntroUrl());
-        profile.setPricePerMinuteCoins(request.getPricePerMinuteCoins());
+        // Admin decides final host pricing upon approval; default platform rate applies until reviewed.
+        if (profile.getPricePerMinuteCoins() == null || profile.getPricePerMinuteCoins() <= 0) {
+            profile.setPricePerMinuteCoins(10);
+        }
         profile.setPayoutUpiId(request.getPayoutUpiId());
+        profile.setPreferredTimeSlots(request.getPreferredTimeSlots() != null ? request.getPreferredTimeSlots().trim() : null);
         profile.getCategories().clear();
         profile.getCategories().addAll(categories);
         profile.setKycStatus(KycStatus.PENDING);
         profile.setIsOnline(false);
         listenerProfileRepository.save(profile);
-        user.setRole(UserRole.LISTENER);
-        userRepository.save(user);
-        return ResponseEntity.ok(Map.of("status", "PENDING", "listenerId", profile.getId()));
+
+        return ResponseEntity.ok(Map.of(
+                "status", "PENDING",
+                "listenerId", profile.getId(),
+                "message", "Thank you! We will review your registration and get back to you soon."
+        ));
     }
 
     @PostMapping("/{userId}/toggle-online")
@@ -92,10 +132,17 @@ public class ListenerController {
         ListenerProfile profile = listenerProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new IllegalArgumentException("Listener profile not found for user: " + userId));
 
+        if (profile.getUser().getStatus() != UserStatus.ACTIVE) {
+            return ResponseEntity.status(403).body("Listener account is not active");
+        }
         if (profile.getKycStatus() != KycStatus.VERIFIED) {
             return ResponseEntity.status(403).body("Listener account is not verified");
         }
-        profile.setIsOnline(!profile.getIsOnline());
+        boolean currentlyOnline = Boolean.TRUE.equals(profile.getIsOnline());
+        if (currentlyOnline && Boolean.TRUE.equals(profile.getIsOnCall())) {
+            return ResponseEntity.status(409).body("Cannot go offline while an active call is in progress");
+        }
+        profile.setIsOnline(!currentlyOnline);
         profile.setLastSeenAt(ZonedDateTime.now());
         listenerProfileRepository.save(profile);
 
@@ -130,16 +177,23 @@ public class ListenerController {
     public static class ListenerApplicationRequest {
         @NotNull
         private UUID userId;
+        @Size(min = 2, max = 50)
+        private String fullName;
+        @Size(max = 20)
+        private String gender;
+        @Size(max = 10)
+        private List<@Size(max = 30) String> languages;
+        @Size(max = 255)
+        private String preferredTimeSlots;
         @Size(max = 2000)
         private String bio;
         @Size(max = 2000)
         private String voiceIntroUrl;
         @Min(1)
         @Max(10000)
-        private int pricePerMinuteCoins = 10;
+        private Integer pricePerMinuteCoins;
         @Size(max = 100)
         private String payoutUpiId;
-        @NotEmpty
         @Size(max = 10)
         private List<Integer> categoryIds;
     }
@@ -150,10 +204,13 @@ public class ListenerController {
         response.put("userId", profile.getUser().getId());
         response.put("nickname", profile.getUser().getNickname());
         response.put("avatarUrl", profile.getUser().getAvatarUrl());
+        response.put("gender", profile.getUser().getGender());
         response.put("languages", profile.getUser().getPreferredLanguages());
+        response.put("preferredTimeSlots", profile.getPreferredTimeSlots());
         response.put("bio", profile.getBio());
         response.put("voiceIntroUrl", profile.getVoiceIntroUrl());
         response.put("pricePerMinuteCoins", profile.getPricePerMinuteCoins());
+        response.put("payoutPercentage", profile.getPayoutPercentage());
         response.put("isOnline", profile.getIsOnline());
         response.put("isOnCall", profile.getIsOnCall());
         response.put("ratingAvg", profile.getRatingAvg());

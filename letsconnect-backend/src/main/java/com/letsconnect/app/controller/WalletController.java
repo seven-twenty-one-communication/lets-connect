@@ -33,9 +33,11 @@ public class WalletController {
     public ResponseEntity<Map<String, Object>> getBalance(@PathVariable UUID userId) {
         authenticatedUser.require(userId);
         Long balance = walletService.getBalance(userId);
+        Long earnedBalance = walletService.getEarnedBalance(userId);
         return ResponseEntity.ok(Map.of(
                 "userId", userId,
-                "coinBalance", balance
+                "coinBalance", balance,
+                "earnedCoinsBalance", earnedBalance
         ));
     }
 
@@ -43,9 +45,11 @@ public class WalletController {
     public ResponseEntity<Map<String, Object>> getMyWallet() {
         UUID userId = authenticatedUser.currentUserId();
         Long balance = walletService.getBalance(userId);
+        Long earnedBalance = walletService.getEarnedBalance(userId);
         return ResponseEntity.ok(Map.of(
                 "userId", userId,
-                "coinBalance", balance
+                "coinBalance", balance,
+                "earnedCoinsBalance", earnedBalance
         ));
     }
 

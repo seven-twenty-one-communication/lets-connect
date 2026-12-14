@@ -9,6 +9,7 @@ import com.letsconnect.app.repository.CallSessionRepository;
 import com.letsconnect.app.repository.ListenerProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,9 @@ public class CallBillingProcessor {
     private final WalletService walletService;
     private final CallSignalingService signalingService;
 
+    @Value("${platform.commission-percentage:40.0}")
+    private BigDecimal platformCommissionPercentage = new BigDecimal("40.0");
+
     @Transactional
     public boolean startCall(UUID callId) {
         CallSession call = callSessionRepository.findByIdForUpdate(callId).orElse(null);
@@ -36,6 +40,26 @@ public class CallBillingProcessor {
             return true;
         }
         return chargeMinute(call, ZonedDateTime.now());
+    }
+
+    @Transactional
+    public void timeoutRingingCall(UUID callId) {
+        CallSession call = callSessionRepository.findByIdForUpdate(callId).orElse(null);
+        if (call == null || call.getStatus() != CallStatus.RINGING) {
+            return;
+        }
+        log.info("Timing out unanswered ringing call {} for listener {}", call.getId(), call.getListener().getId());
+        call.setStatus(CallStatus.MISSED);
+        call.setEndedAt(ZonedDateTime.now());
+        call.setDurationSeconds(0);
+        call.setDisconnectReason(DisconnectReason.NETWORK_TIMEOUT);
+        callSessionRepository.save(call);
+
+        listenerProfileRepository.findByUserId(call.getListener().getId()).ifPresent(profile -> {
+            profile.setIsOnCall(false);
+            listenerProfileRepository.save(profile);
+        });
+        signalingService.sendCallEnded(call.getId(), DisconnectReason.NETWORK_TIMEOUT.name(), 0);
     }
 
     @Transactional
@@ -59,8 +83,11 @@ public class CallBillingProcessor {
             call.setEndedAt(now);
             call.setDurationSeconds(elapsedSeconds(call, now));
             call.setDisconnectReason(DisconnectReason.BALANCE_EXHAUSTED);
+            callSessionRepository.save(call);
             listenerProfileRepository.findByUserId(call.getListener().getId()).ifPresent(profile -> {
                 profile.setIsOnCall(false);
+                int completed = profile.getTotalCallsCompleted() == null ? 0 : profile.getTotalCallsCompleted();
+                profile.setTotalCallsCompleted(completed + 1);
                 listenerProfileRepository.save(profile);
             });
             signalingService.sendCallEnded(call.getId(), "BALANCE_EXHAUSTED", call.getDurationSeconds());
@@ -85,9 +112,13 @@ public class CallBillingProcessor {
 
         ListenerProfile listenerProfile = listenerProfileRepository.findByUserId(call.getListener().getId())
                 .orElse(null);
+        BigDecimal defaultPayout = BigDecimal.valueOf(100)
+                .subtract(platformCommissionPercentage == null ? new BigDecimal("40.0") : platformCommissionPercentage)
+                .max(BigDecimal.ZERO)
+                .min(BigDecimal.valueOf(100));
         BigDecimal payoutPercentage = listenerProfile != null && listenerProfile.getPayoutPercentage() != null
                 ? listenerProfile.getPayoutPercentage()
-                : new BigDecimal("60.00");
+                : defaultPayout;
         long listenerCoins = BigDecimal.valueOf(ratePerMinute)
                 .multiply(payoutPercentage)
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)

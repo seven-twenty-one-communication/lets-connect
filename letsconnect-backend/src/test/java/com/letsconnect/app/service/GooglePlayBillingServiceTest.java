@@ -102,4 +102,44 @@ class GooglePlayBillingServiceTest {
 
         verifyNoInteractions(walletService);
     }
+
+    @Test
+    void signedReceiptWithMismatchedProductIdIsRejected() throws Exception {
+        java.security.KeyPairGenerator keyGen = java.security.KeyPairGenerator.getInstance("RSA");
+        keyGen.initialize(2048);
+        java.security.KeyPair pair = keyGen.generateKeyPair();
+        String base64PublicKey = java.util.Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
+
+        ReflectionTestUtils.setField(service, "mockBilling", false);
+        ReflectionTestUtils.setField(service, "base64EncodedPublicKey", base64PublicKey);
+
+        when(coinPackageRepository.findByPlayProductIdAndIsActiveTrue("com.connecto.coins_500"))
+                .thenReturn(java.util.Optional.of(CoinPackage.builder()
+                        .playProductId("com.connecto.coins_500")
+                        .coinAmount(500)
+                        .bonusCoins(50)
+                        .build()));
+        when(playPurchaseRepository.existsByOrderId("GPA.1234-5678")).thenReturn(false);
+        TypedQuery<Long> query = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(query);
+        when(query.setParameter("orderId", "GPA.1234-5678")).thenReturn(query);
+        when(query.getSingleResult()).thenReturn(0L);
+
+        String signedData = "{\"orderId\":\"GPA.1234-5678\",\"productId\":\"com.connecto.coins_50\",\"purchaseState\":0}";
+        java.security.Signature signer = java.security.Signature.getInstance("SHA1withRSA");
+        signer.initSign(pair.getPrivate());
+        signer.update(signedData.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String signature = java.util.Base64.getEncoder().encodeToString(signer.sign());
+
+        boolean success = service.verifyAndCreditPurchase(
+                UUID.randomUUID(),
+                signedData,
+                signature,
+                "com.connecto.coins_500",
+                "GPA.1234-5678"
+        );
+
+        assertFalse(success);
+        verifyNoInteractions(walletService);
+    }
 }

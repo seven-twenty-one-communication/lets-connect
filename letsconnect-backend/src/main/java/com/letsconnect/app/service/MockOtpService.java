@@ -1,6 +1,6 @@
 package com.letsconnect.app.service;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 @Service
-@Profile({"dev", "test"})
+@ConditionalOnProperty(name = "integrations.mock.otp", havingValue = "true")
 public class MockOtpService implements OtpService {
     private static final String MOCK_OTP = "123456";
     private static final long OTP_TTL_SECONDS = 300;

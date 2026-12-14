@@ -6,7 +6,7 @@ import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -14,9 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/dev")
+@RequestMapping({"/api/dev", "/api/v1/dev"})
 @RequiredArgsConstructor
-@Profile("dev")
+@ConditionalOnExpression("${integrations.mock.otp:false} or ${integrations.mock.play-billing:false} or ${integrations.mock.voice:false}")
 public class DevToolsController {
     private final AuthenticatedUser authenticatedUser;
     private final ListenerProfileRepository listenerProfileRepository;

@@ -23,11 +23,22 @@ public class WebLeadController {
 
     @PostMapping
     public ResponseEntity<?> submitLead(@Valid @RequestBody ExpertLeadRequest request) {
-        log.info("Received expert lead submission for phone: {}", request.getPhoneNumber());
+        String normalizedPhone = request.getPhoneNumber().trim();
+        log.info("Received expert lead submission for phone: {}", normalizedPhone);
+
+        boolean hasOpenApplication = expertLeadRepository.findTopByPhoneNumberOrderByCreatedAtDesc(normalizedPhone)
+                .map(existing -> "PENDING_REVIEW".equalsIgnoreCase(existing.getStatus()))
+                .orElse(false);
+        if (hasOpenApplication) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
+                    "success", false,
+                    "message", "An application for this phone number is already pending review."
+            ));
+        }
 
         ExpertLead lead = ExpertLead.builder()
                 .fullName(request.getFullName().trim())
-                .phoneNumber(request.getPhoneNumber().trim())
+                .phoneNumber(normalizedPhone)
                 .gender(request.getGender())
                 .primaryLanguage(request.getPrimaryLanguage())
                 .preferredSlot(request.getPreferredSlot())

@@ -1,12 +1,18 @@
 package com.letsconnect.app.controller;
 
+import com.letsconnect.app.model.entity.CallSession;
 import com.letsconnect.app.model.entity.User;
 import com.letsconnect.app.model.entity.UserBlock;
 import com.letsconnect.app.model.entity.UserReport;
+import com.letsconnect.app.model.enums.CallStatus;
+import com.letsconnect.app.model.enums.DisconnectReason;
+import com.letsconnect.app.repository.CallSessionRepository;
+import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserBlockRepository;
 import com.letsconnect.app.repository.UserReportRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.CallSignalingService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,6 +23,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,6 +35,9 @@ public class SafetyController {
     private final UserRepository userRepository;
     private final UserBlockRepository userBlockRepository;
     private final UserReportRepository userReportRepository;
+    private final CallSessionRepository callSessionRepository;
+    private final ListenerProfileRepository listenerProfileRepository;
+    private final CallSignalingService signalingService;
     private final AuthenticatedUser authenticatedUser;
 
     @PostMapping("/{userId}/blocks")
@@ -48,6 +58,45 @@ public class SafetyController {
         if (userBlockRepository.findByBlockerIdAndBlockedId(userId, blocked.getId()).isEmpty()) {
             userBlockRepository.save(UserBlock.builder().blocker(blocker).blocked(blocked).build());
         }
+
+        // Terminate any active call between blocker and blocked user immediately
+        List<CallSession> activeCalls = callSessionRepository.findActiveCallsBetween(
+                blocker.getId(),
+                blocked.getId(),
+                List.of(CallStatus.RINGING, CallStatus.CONNECTED)
+        );
+        for (CallSession activeCall : activeCalls) {
+            callSessionRepository.findByIdForUpdate(activeCall.getId()).ifPresent(locked -> {
+                if (locked.getStatus() != CallStatus.RINGING && locked.getStatus() != CallStatus.CONNECTED) {
+                    return;
+                }
+                boolean wasConnected = locked.getStatus() == CallStatus.CONNECTED;
+                ZonedDateTime now = ZonedDateTime.now();
+                locked.setStatus(wasConnected ? CallStatus.COMPLETED : CallStatus.MISSED);
+                locked.setEndedAt(now);
+                if (wasConnected && locked.getConnectedAt() != null) {
+                    locked.setDurationSeconds(Math.toIntExact(Math.max(
+                            0,
+                            java.time.Duration.between(locked.getConnectedAt(), now).getSeconds()
+                    )));
+                } else {
+                    locked.setDurationSeconds(0);
+                }
+                locked.setDisconnectReason(DisconnectReason.SYSTEM_TERMINATED);
+                callSessionRepository.save(locked);
+
+                listenerProfileRepository.findByUserId(locked.getListener().getId()).ifPresent(profile -> {
+                    profile.setIsOnCall(false);
+                    if (wasConnected) {
+                        int completed = profile.getTotalCallsCompleted() == null ? 0 : profile.getTotalCallsCompleted();
+                        profile.setTotalCallsCompleted(completed + 1);
+                    }
+                    listenerProfileRepository.save(profile);
+                });
+                signalingService.sendCallEnded(locked.getId(), DisconnectReason.SYSTEM_TERMINATED.name(), locked.getDurationSeconds());
+            });
+        }
+
         return ResponseEntity.ok(Map.of("status", "BLOCKED", "blockedUserId", blocked.getId()));
     }
 

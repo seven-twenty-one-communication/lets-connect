@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -25,6 +26,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminController {
+    private static final Set<String> ALLOWED_LEAD_STATUSES = Set.of(
+            "PENDING_REVIEW", "CONTACTED", "APPROVED", "REJECTED"
+    );
+
     private final ListenerProfileRepository listenerProfileRepository;
     private final UserRepository userRepository;
     private final UserReportRepository userReportRepository;
@@ -36,7 +41,11 @@ public class AdminController {
             @RequestParam(required = false) String status
     ) {
         if (status != null && !status.isBlank()) {
-            return ResponseEntity.ok(expertLeadRepository.findByStatusOrderByCreatedAtDesc(status, org.springframework.data.domain.Pageable.unpaged()).getContent());
+            String normalized = status.trim().toUpperCase();
+            if (!ALLOWED_LEAD_STATUSES.contains(normalized)) {
+                return ResponseEntity.badRequest().build();
+            }
+            return ResponseEntity.ok(expertLeadRepository.findByStatusOrderByCreatedAtDesc(normalized, org.springframework.data.domain.Pageable.unpaged()).getContent());
         }
         return ResponseEntity.ok(expertLeadRepository.findAllByOrderByCreatedAtDesc(org.springframework.data.domain.Pageable.unpaged()).getContent());
     }
@@ -53,7 +62,11 @@ public class AdminController {
         }
         String newStatus = body.get("status");
         if (newStatus != null && !newStatus.isBlank()) {
-            lead.setStatus(newStatus.toUpperCase());
+            String normalized = newStatus.trim().toUpperCase();
+            if (!ALLOWED_LEAD_STATUSES.contains(normalized)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Invalid lead status"));
+            }
+            lead.setStatus(normalized);
         }
         if (body.containsKey("notes")) {
             lead.setNotes(body.get("notes"));
@@ -63,12 +76,38 @@ public class AdminController {
         return ResponseEntity.ok(Map.of("leadId", leadId, "status", lead.getStatus()));
     }
 
+    @GetMapping("/listeners/pending")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getPendingHostApplications() {
+        List<Map<String, Object>> pending = listenerProfileRepository.findAll().stream()
+                .filter(profile -> profile.getKycStatus() == KycStatus.PENDING)
+                .map(profile -> {
+                    Map<String, Object> item = new java.util.HashMap<>();
+                    item.put("userId", profile.getUser().getId());
+                    item.put("fullName", profile.getUser().getNickname());
+                    item.put("phoneNumber", profile.getUser().getPhoneNumber());
+                    item.put("gender", profile.getUser().getGender());
+                    item.put("languages", profile.getUser().getPreferredLanguages());
+                    item.put("preferredTimeSlots", profile.getPreferredTimeSlots());
+                    item.put("kycStatus", profile.getKycStatus());
+                    item.put("pricePerMinuteCoins", profile.getPricePerMinuteCoins());
+                    item.put("payoutPercentage", profile.getPayoutPercentage());
+                    item.put("createdAt", profile.getCreatedAt());
+                    return item;
+                })
+                .toList();
+        return ResponseEntity.ok(pending);
+    }
+
     @PatchMapping("/listeners/{userId}/kyc")
     @Transactional
     public ResponseEntity<?> updateListenerKyc(
             @PathVariable UUID userId,
             @Valid @RequestBody UpdateKycRequest request
     ) {
+        if (request.getStatus() == KycStatus.PENDING) {
+            return ResponseEntity.badRequest().body(Map.of("message", "KYC decision must be VERIFIED or REJECTED"));
+        }
         ListenerProfile profile = listenerProfileRepository.findByUserId(userId).orElse(null);
         if (profile == null) {
             return ResponseEntity.notFound().build();
@@ -77,13 +116,27 @@ public class AdminController {
             return ResponseEntity.badRequest().body(Map.of("message", "Only pending applications can be reviewed"));
         }
         profile.setKycStatus(request.getStatus());
-        if (request.getStatus() == KycStatus.REJECTED) {
+        if (request.getStatus() == KycStatus.VERIFIED) {
+            if (request.getPricePerMinuteCoins() != null) {
+                profile.setPricePerMinuteCoins(request.getPricePerMinuteCoins());
+            }
+            if (request.getPayoutPercentage() != null) {
+                profile.setPayoutPercentage(request.getPayoutPercentage());
+            }
+            profile.getUser().setRole(UserRole.LISTENER);
+            userRepository.save(profile.getUser());
+        } else if (request.getStatus() == KycStatus.REJECTED) {
             profile.setIsOnline(false);
             profile.getUser().setRole(UserRole.USER);
             userRepository.save(profile.getUser());
         }
         listenerProfileRepository.save(profile);
-        return ResponseEntity.ok(Map.of("userId", userId, "kycStatus", profile.getKycStatus()));
+        return ResponseEntity.ok(Map.of(
+                "userId", userId,
+                "kycStatus", profile.getKycStatus(),
+                "pricePerMinuteCoins", profile.getPricePerMinuteCoins(),
+                "payoutPercentage", profile.getPayoutPercentage()
+        ));
     }
 
     @GetMapping("/reports")
@@ -132,6 +185,12 @@ public class AdminController {
     public static class UpdateKycRequest {
         @NotNull
         private KycStatus status;
+        @jakarta.validation.constraints.Min(1)
+        @jakarta.validation.constraints.Max(10000)
+        private Integer pricePerMinuteCoins;
+        @jakarta.validation.constraints.DecimalMin("1.00")
+        @jakarta.validation.constraints.DecimalMax("100.00")
+        private java.math.BigDecimal payoutPercentage;
     }
 
     @Data

@@ -104,4 +104,38 @@ class AuthControllerTest {
         assertTrue(!((java.util.Map<?, ?>) response.getBody()).containsKey("debugOtp"));
         verify(otpService).sendOtp("+919876543210");
     }
+
+    @Test
+    void suspendedUserCannotLoginViaOtp() {
+        User suspended = User.builder()
+                .id(UUID.randomUUID())
+                .phoneNumber("+919876543211")
+                .status(com.letsconnect.app.model.enums.UserStatus.SUSPENDED)
+                .build();
+        when(otpService.verifyOtp("+919876543211", "123456")).thenReturn(true);
+        when(userRepository.findByPhoneNumber("+919876543211")).thenReturn(Optional.of(suspended));
+
+        AuthController.VerifyOtpRequest request = new AuthController.VerifyOtpRequest();
+        request.setPhoneNumber("+919876543211");
+        request.setOtp("123456");
+
+        var response = controller.verifyOtp(request);
+
+        assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
+        verifyNoInteractions(appSessionRepository);
+    }
+
+    @Test
+    void sendOtpExposesDebugOtpOnlyWhenSandboxFlagEnabled() {
+        ReflectionTestUtils.setField(controller, "exposeDebugOtp", true);
+        when(otpService.sendOtp("+919876543210")).thenReturn("123456");
+
+        AuthController.SendOtpRequest request = new AuthController.SendOtpRequest();
+        request.setPhoneNumber("+919876543210");
+
+        var response = controller.sendOtp(request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("123456", ((java.util.Map<?, ?>) response.getBody()).get("debugOtp"));
+    }
 }

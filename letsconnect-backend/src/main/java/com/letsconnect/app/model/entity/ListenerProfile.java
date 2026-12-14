@@ -78,6 +78,9 @@ public class ListenerProfile {
     @Column(name = "payout_upi_id", length = 100)
     private String payoutUpiId;
 
+    @Column(name = "preferred_time_slots", length = 255)
+    private String preferredTimeSlots;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
         name = "listener_categories",

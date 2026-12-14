@@ -28,6 +28,13 @@ public class WalletService {
                 .orElse(0L);
     }
 
+    @Transactional(readOnly = true)
+    public Long getEarnedBalance(UUID userId) {
+        return walletRepository.findByUserId(userId)
+                .map(Wallet::getEarnedCoinsBalance)
+                .orElse(0L);
+    }
+
     @Transactional
     public Wallet getOrCreateWallet(User user) {
         return walletRepository.findByUserId(user.getId())

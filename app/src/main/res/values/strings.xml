@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LetsConnect</string>
+    <string name="login_headline">Real Voices.\nZero Judgment.</string>
+    <string name="login_subtitle">Connect 1-on-1 over private audio calls with friendly companions across India. Always anonymous.</string>
+    <string name="enter_mobile_number">Mobile Number</string>
+    <string name="get_verification_code">Continue with OTP</string>
+    <string name="enter_otp_label">Verify 6-Digit Code</string>
+    <string name="verify_and_continue">Verify &amp; Start Talking</string>
+    <string name="edit_number">Change</string>
+    <string name="resend_otp">Resend OTP</string>
+    <string name="terms_note">Protected &amp; private. Your phone number is never visible to anyone.</string>
+    <string name="discover_topics_title">Explore by Topic</string>
+    <string name="discover_friends_title">Available Now</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_chats">Chats</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="anonymous_chat_pledge">100% Anonymous Chat. No phone numbers or real identities shared.</string>
+    <string name="insufficient_balance_title">Insufficient Balance</string>
+    <string name="recharge_wallet">Recharge Coins</string>
+    <string name="report_block_title">Report or Block User</string>
+    <string name="report_block_body">Do you want to report this listener for inappropriate behavior and block further contact?</string>
+</resources>

@@ -24,5 +24,10 @@ agora:
 
 integrations:
   mock:
+    otp: true
+    expose-debug-otp: true
     voice: true
+    auto-accept-calls: true
     play-billing: true
+    seed-demo-hosts: true
+    welcome-coins: 50

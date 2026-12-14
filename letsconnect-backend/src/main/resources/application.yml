@@ -49,8 +49,13 @@ google:
 
 integrations:
   mock:
-    voice: false
-    play-billing: false
+    otp: ${MOCK_OTP:false}
+    expose-debug-otp: ${MOCK_EXPOSE_DEBUG_OTP:false}
+    voice: ${MOCK_VOICE:false}
+    auto-accept-calls: ${MOCK_AUTO_ACCEPT_CALLS:false}
+    play-billing: ${MOCK_PLAY_BILLING:false}
+    seed-demo-hosts: ${MOCK_SEED_DEMO_HOSTS:false}
+    welcome-coins: ${MOCK_WELCOME_COINS:0}
 
 # Platform Commission
 platform:

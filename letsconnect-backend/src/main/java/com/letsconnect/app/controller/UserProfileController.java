@@ -1,6 +1,7 @@
 package com.letsconnect.app.controller;
 
 import com.letsconnect.app.model.entity.User;
+import com.letsconnect.app.repository.ListenerProfileRepository;
 import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.repository.AppSessionRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
@@ -25,6 +26,7 @@ public class UserProfileController {
     private final UserRepository userRepository;
     private final AuthenticatedUser authenticatedUser;
     private final AppSessionRepository appSessionRepository;
+    private final ListenerProfileRepository listenerProfileRepository;
 
     @GetMapping("/me")
     @Transactional(readOnly = true)
@@ -59,14 +61,23 @@ public class UserProfileController {
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
+        var listenerProfile = listenerProfileRepository.findByUserId(userId).orElse(null);
         Map<String, Object> response = new HashMap<>();
         response.put("userId", user.getId());
+        response.put("phoneNumber", user.getPhoneNumber());
         response.put("nickname", user.getNickname());
         response.put("avatarUrl", user.getAvatarUrl());
         response.put("gender", user.getGender());
         response.put("ageGroup", user.getAgeGroup());
         response.put("preferredLanguages", user.getPreferredLanguages());
         response.put("role", user.getRole());
+        response.put("isHostOnline", listenerProfile != null && Boolean.TRUE.equals(listenerProfile.getIsOnline()));
+        response.put("kycStatus", listenerProfile != null && listenerProfile.getKycStatus() != null
+                ? listenerProfile.getKycStatus().name()
+                : null);
+        response.put("preferredTimeSlots", listenerProfile != null ? listenerProfile.getPreferredTimeSlots() : null);
+        response.put("hostRatePerMinuteCoins", listenerProfile != null ? listenerProfile.getPricePerMinuteCoins() : null);
+        response.put("hostPayoutPercentage", listenerProfile != null ? listenerProfile.getPayoutPercentage() : null);
         return ResponseEntity.ok(response);
     }
 
