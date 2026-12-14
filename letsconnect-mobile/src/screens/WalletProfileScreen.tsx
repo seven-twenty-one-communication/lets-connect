@@ -10,7 +10,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import {type CoinPack, type WalletTransaction} from '../api/client';
+import {
+  type CoinPack,
+  type HostPayoutItem,
+  type WalletTransaction,
+} from '../api/client';
 import {Colors, Fonts, Radii} from '../theme/colors';
 import {useResponsive} from '../theme/responsive';
 
@@ -26,7 +30,9 @@ interface WalletProfileScreenProps {
   earnedCoinsBalance: number;
   packages: CoinPack[];
   transactions: WalletTransaction[];
+  payoutRequests: HostPayoutItem[];
   onPurchasePack: (pack: CoinPack, method: string) => Promise<void>;
+  onRequestPayout: (coinsRequested: number, upiId: string) => Promise<boolean>;
   onUpdateProfile: (nickname: string, languages: string[]) => Promise<void>;
   onOpenHostPortal: () => void;
   onSignOut: () => Promise<void>;
@@ -73,13 +79,16 @@ export function WalletProfileScreen({
   earnedCoinsBalance,
   packages,
   transactions,
+  payoutRequests,
   onPurchasePack,
+  onRequestPayout,
   onUpdateProfile,
   onOpenHostPortal,
   onSignOut,
 }: WalletProfileScreenProps): React.JSX.Element {
   const responsive = useResponsive();
   const [showRechargeModal, setShowRechargeModal] = useState(false);
+  const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [showHelplinesModal, setShowHelplinesModal] = useState(false);
   const [showEditProfileModal, setShowEditProfileModal] = useState(false);
 
@@ -87,6 +96,11 @@ export function WalletProfileScreen({
   const [purchasingProductId, setPurchasingProductId] = useState<string | null>(
     null,
   );
+
+  // Host UPI Payout request state
+  const [payoutUpiId, setPayoutUpiId] = useState('');
+  const [payoutCoins, setPayoutCoins] = useState('');
+  const [submittingPayout, setSubmittingPayout] = useState(false);
 
   // Edit profile form state
   const [editName, setEditName] = useState(nickname);
@@ -213,15 +227,14 @@ export function WalletProfileScreen({
             </Text>
           </View>
           <TouchableOpacity
+            testID="upi_payout_button"
             style={styles.payoutBtn}
-            onPress={() =>
-              Alert.alert(
-                'UPI Payout (MVP Sandbox)',
-                earnedCoinsBalance >= 100
-                  ? `Eligible balance: ₹${earnedCoinsBalance}. Payout settlement will connect to RazorpayX/UPI when production keys are added.`
-                  : 'Earn at least 100 coins from calls or gifts to request a UPI payout.',
-              )
-            }>
+            onPress={() => {
+              setPayoutCoins(
+                earnedCoinsBalance >= 100 ? String(earnedCoinsBalance) : '100',
+              );
+              setShowPayoutModal(true);
+            }}>
             <Text style={styles.payoutBtnText}>UPI Payout</Text>
           </TouchableOpacity>
         </View>
@@ -544,6 +557,142 @@ export function WalletProfileScreen({
                 style={styles.closeModalBtn}
                 onPress={() => setShowEditProfileModal(false)}>
                 <Text style={styles.closeModalText}>Cancel</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Host UPI Payout Request Modal */}
+      <Modal
+        visible={showPayoutModal}
+        transparent
+        animationType={responsive.isTabletModal ? 'fade' : 'slide'}
+        onRequestClose={() => setShowPayoutModal(false)}>
+        <View style={modalBackdropStyle}>
+          <View style={modalSheetStyle}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.modalScrollInner}>
+              <Text style={styles.modalTitle}>Request Host UPI Payout</Text>
+              <Text style={styles.modalSubtitle}>
+                Available earned balance: {earnedCoinsBalance} Coins (≈ ₹
+                {earnedCoinsBalance}). Minimum withdrawal: 100 coins. Admin
+                approves and settles directly to your UPI ID.
+              </Text>
+
+              <Text style={styles.inputLabel}>Your UPI ID</Text>
+              <TextInput
+                testID="payout_upi_input"
+                style={styles.textInput}
+                value={payoutUpiId}
+                onChangeText={setPayoutUpiId}
+                placeholder="e.g. yourname@okicici or 9876543210@ybl"
+                placeholderTextColor={Colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+
+              <Text style={styles.inputLabel}>Coins to Withdraw (1 Coin = ₹1)</Text>
+              <TextInput
+                testID="payout_coins_input"
+                style={styles.textInput}
+                value={payoutCoins}
+                onChangeText={v => setPayoutCoins(v.replace(/\D/g, ''))}
+                placeholder="Minimum 100"
+                placeholderTextColor={Colors.textMuted}
+                keyboardType="number-pad"
+              />
+
+              <TouchableOpacity
+                testID="submit_payout_button"
+                style={[
+                  styles.primaryModalBtn,
+                  (submittingPayout || earnedCoinsBalance < 100) && {
+                    opacity: 0.5,
+                  },
+                ]}
+                disabled={submittingPayout}
+                onPress={async () => {
+                  const amount = parseInt(payoutCoins, 10);
+                  const cleanedUpi = payoutUpiId.trim();
+                  if (!cleanedUpi.includes('@') || cleanedUpi.length < 5) {
+                    Alert.alert(
+                      'Invalid UPI ID',
+                      'Please enter a valid UPI ID (e.g. name@upi).',
+                    );
+                    return;
+                  }
+                  if (Number.isNaN(amount) || amount < 100) {
+                    Alert.alert(
+                      'Minimum 100 Coins',
+                      'You need at least 100 earned coins to request a payout.',
+                    );
+                    return;
+                  }
+                  if (amount > earnedCoinsBalance) {
+                    Alert.alert(
+                      'Insufficient Earned Balance',
+                      `You currently have ${earnedCoinsBalance} earned coins available.`,
+                    );
+                    return;
+                  }
+                  setSubmittingPayout(true);
+                  try {
+                    const ok = await onRequestPayout(amount, cleanedUpi);
+                    if (ok) {
+                      setShowPayoutModal(false);
+                    }
+                  } finally {
+                    setSubmittingPayout(false);
+                  }
+                }}>
+                {submittingPayout ? (
+                  <ActivityIndicator color={Colors.onPrimary} />
+                ) : (
+                  <Text style={styles.primaryModalBtnText}>
+                    Request ₹{payoutCoins || '0'} Payout
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              {payoutRequests.length > 0 ? (
+                <>
+                  <Text style={[styles.inputLabel, {marginTop: 6}]}>
+                    Recent Payout Requests
+                  </Text>
+                  {payoutRequests.slice(0, 5).map(req => (
+                    <View key={req.id} style={styles.helplineCard}>
+                      <View style={styles.walletHeader}>
+                        <Text style={styles.packTitle}>
+                          ₹{req.amountInr} · {req.upiId}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.cyanMeta,
+                            req.status === 'PAID' && {color: Colors.online},
+                            req.status === 'REJECTED' && {color: Colors.busy},
+                          ]}>
+                          {req.status}
+                        </Text>
+                      </View>
+                      {req.transactionReference ? (
+                        <Text style={styles.txDate}>
+                          UTR: {req.transactionReference}
+                        </Text>
+                      ) : null}
+                      {req.adminNotes ? (
+                        <Text style={styles.txDate}>{req.adminNotes}</Text>
+                      ) : null}
+                    </View>
+                  ))}
+                </>
+              ) : null}
+
+              <TouchableOpacity
+                style={styles.closeModalBtn}
+                onPress={() => setShowPayoutModal(false)}>
+                <Text style={styles.closeModalText}>Close</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

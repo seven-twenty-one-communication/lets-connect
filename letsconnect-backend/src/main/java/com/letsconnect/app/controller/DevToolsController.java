@@ -37,4 +37,17 @@ public class DevToolsController {
         userRepository.save(user);
         return ResponseEntity.ok(Map.of("status", "VERIFIED", "userId", userId));
     }
+
+    @PostMapping("/promote-admin")
+    @Transactional
+    public ResponseEntity<?> promoteCurrentUserToAdmin() {
+        var userId = authenticatedUser.currentUserId();
+        var user = userRepository.findById(userId).orElse(null);
+        if (user == null) {
+            return ResponseEntity.notFound().build();
+        }
+        user.setRole(UserRole.ADMIN);
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of("role", "ADMIN", "userId", userId));
+    }
 }

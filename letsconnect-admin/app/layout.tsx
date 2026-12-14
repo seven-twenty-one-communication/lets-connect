@@ -4,7 +4,8 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'LetsConnect Admin Portal',
-  description: 'Operations, Moderation, and Financial Ledger Dashboard for LetsConnect',
+  description:
+    'Host approvals, dynamic rate control, moderation, users, and financial ledger dashboard for LetsConnect',
 };
 
 export default function RootLayout({
@@ -13,8 +14,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="bg-slate-950 text-slate-100 min-h-screen">
+    <html lang="en" className="dark">
+      <body className="bg-[#0D081A] text-slate-100 min-h-screen antialiased selection:bg-[#E11D74] selection:text-white">
         {children}
       </body>
     </html>

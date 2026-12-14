@@ -303,6 +303,34 @@ export async function getMyTransactions(): Promise<WalletTransaction[]> {
   return response.data;
 }
 
+export interface HostPayoutItem {
+  id: string;
+  coinsRequested: number;
+  amountInr: number;
+  upiId: string;
+  status: 'PENDING' | 'APPROVED' | 'PAID' | 'REJECTED';
+  transactionReference?: string | null;
+  adminNotes?: string | null;
+  createdAt?: string | null;
+}
+
+export async function getMyPayoutRequests(): Promise<HostPayoutItem[]> {
+  const response = await apiClient.get<HostPayoutItem[]>(
+    '/me/wallet/payout-requests',
+  );
+  return response.data;
+}
+
+export async function requestHostPayout(payload: {
+  coinsRequested: number;
+  upiId: string;
+}): Promise<HostPayoutItem & {earnedCoinsBalance?: number}> {
+  const response = await apiClient.post<
+    HostPayoutItem & {earnedCoinsBalance?: number}
+  >('/me/wallet/payout-requests', payload);
+  return response.data;
+}
+
 export interface DiscoverHost {
   userId: string;
   nickname: string;

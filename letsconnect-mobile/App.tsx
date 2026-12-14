@@ -21,6 +21,7 @@ import {
   getCoinPackages,
   getGifts,
   getMe,
+  getMyPayoutRequests,
   getMyTransactions,
   getMyWallet,
   getRuntimeConfig,
@@ -29,6 +30,7 @@ import {
   purchaseCoinPackSandbox,
   refreshSession,
   reportUser,
+  requestHostPayout,
   sandboxConnectCall,
   sandboxVerifyHost,
   sendGift,
@@ -41,6 +43,7 @@ import {
   type CoinPack,
   type DiscoverHost,
   type GiftItem,
+  type HostPayoutItem,
   type MeProfile,
   type RuntimeConfig,
   type WalletTransaction,
@@ -91,6 +94,7 @@ export default function App(): React.JSX.Element {
   const [earnedCoinsBalance, setEarnedCoinsBalance] = useState(0);
   const [coinPackages, setCoinPackages] = useState<CoinPack[]>([]);
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+  const [payoutRequests, setPayoutRequests] = useState<HostPayoutItem[]>([]);
   const [isHostOnline, setIsHostOnline] = useState(false);
 
   const [showHostPortal, setShowHostPortal] = useState(false);
@@ -108,16 +112,25 @@ export default function App(): React.JSX.Element {
     async (topicSlug: string, lang: string) => {
       setIsRefreshing(true);
       try {
-        const [meData, catList, hostList, wallet, packs, txList, giftList] =
-          await Promise.all([
-            getMe(),
-            getCategories().catch(() => []),
-            discoverHosts(topicSlug, lang).catch(() => []),
-            getMyWallet().catch(() => null),
-            getCoinPackages().catch(() => []),
-            getMyTransactions().catch(() => []),
-            getGifts().catch(() => []),
-          ]);
+        const [
+          meData,
+          catList,
+          hostList,
+          wallet,
+          packs,
+          txList,
+          giftList,
+          payoutList,
+        ] = await Promise.all([
+          getMe(),
+          getCategories().catch(() => []),
+          discoverHosts(topicSlug, lang).catch(() => []),
+          getMyWallet().catch(() => null),
+          getCoinPackages().catch(() => []),
+          getMyTransactions().catch(() => []),
+          getGifts().catch(() => []),
+          getMyPayoutRequests().catch(() => []),
+        ]);
         setProfile(meData);
         setIsHostOnline(Boolean(meData.isHostOnline));
         setCategories(catList);
@@ -129,6 +142,7 @@ export default function App(): React.JSX.Element {
         }
         setCoinPackages(packs);
         setTransactions(txList);
+        setPayoutRequests(payoutList);
       } catch {
         // Keep existing state if a transient refresh fails
       } finally {
@@ -266,6 +280,30 @@ export default function App(): React.JSX.Element {
         'Checkout Failed',
         extractApiError(err, 'Unable to complete sandbox purchase.'),
       );
+    }
+  };
+
+  const handleRequestPayout = async (
+    coinsRequested: number,
+    upiId: string,
+  ): Promise<boolean> => {
+    try {
+      const res = await requestHostPayout({coinsRequested, upiId});
+      if (typeof res.earnedCoinsBalance === 'number') {
+        setEarnedCoinsBalance(res.earnedCoinsBalance);
+      }
+      await loadWorkspaceData(selectedTopic, selectedLanguage);
+      Alert.alert(
+        'Payout Requested!',
+        `Your withdrawal of ₹${coinsRequested} to ${upiId} has been sent to Admin for approval.`,
+      );
+      return true;
+    } catch (err) {
+      Alert.alert(
+        'Payout Request Failed',
+        extractApiError(err, 'Unable to submit payout request.'),
+      );
+      return false;
     }
   };
 
@@ -681,7 +719,9 @@ export default function App(): React.JSX.Element {
           earnedCoinsBalance={earnedCoinsBalance}
           packages={coinPackages}
           transactions={transactions}
+          payoutRequests={payoutRequests}
           onPurchasePack={handlePurchasePack}
+          onRequestPayout={handleRequestPayout}
           onUpdateProfile={handleUpdateProfile}
           onOpenHostPortal={() => setShowHostPortal(true)}
           onSignOut={handleLogout}

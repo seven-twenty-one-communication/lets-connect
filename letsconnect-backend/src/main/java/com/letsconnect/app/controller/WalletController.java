@@ -1,19 +1,29 @@
 package com.letsconnect.app.controller;
 
 import com.letsconnect.app.model.entity.CoinTransaction;
+import com.letsconnect.app.model.entity.HostPayoutRequest;
+import com.letsconnect.app.model.entity.User;
+import com.letsconnect.app.model.enums.PayoutStatus;
 import com.letsconnect.app.repository.CoinPackageRepository;
 import com.letsconnect.app.repository.CoinTransactionRepository;
-import com.letsconnect.app.service.GooglePlayBillingService;
+import com.letsconnect.app.repository.HostPayoutRequestRepository;
+import com.letsconnect.app.repository.ListenerProfileRepository;
+import com.letsconnect.app.repository.UserRepository;
 import com.letsconnect.app.service.AuthenticatedUser;
+import com.letsconnect.app.service.GooglePlayBillingService;
 import com.letsconnect.app.service.WalletService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,10 +33,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class WalletController {
 
+    private static final long MIN_PAYOUT_COINS = 100L;
+
     private final WalletService walletService;
     private final GooglePlayBillingService playBillingService;
     private final CoinTransactionRepository coinTransactionRepository;
     private final CoinPackageRepository coinPackageRepository;
+    private final HostPayoutRequestRepository payoutRequestRepository;
+    private final UserRepository userRepository;
+    private final ListenerProfileRepository listenerProfileRepository;
     private final AuthenticatedUser authenticatedUser;
 
     @GetMapping("/{userId}/balance")
@@ -87,6 +102,64 @@ public class WalletController {
         return ResponseEntity.ok(transactions);
     }
 
+    @GetMapping("/payout-requests")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<Map<String, Object>>> getMyPayoutRequests() {
+        UUID userId = authenticatedUser.currentUserId();
+        return ResponseEntity.ok(
+                payoutRequestRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                        .map(this::payoutResponse)
+                        .toList()
+        );
+    }
+
+    @PostMapping("/payout-requests")
+    @Transactional
+    public ResponseEntity<?> createPayoutRequest(@Valid @RequestBody CreatePayoutRequest request) {
+        UUID userId = authenticatedUser.currentUserId();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        String cleanedUpi = request.getUpiId().trim();
+        if (!cleanedUpi.contains("@") || cleanedUpi.length() < 5) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Please enter a valid UPI ID (e.g. name@upi)"));
+        }
+        if (request.getCoinsRequested() < MIN_PAYOUT_COINS) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Minimum withdrawal is 100 earned coins"));
+        }
+
+        walletService.getOrCreateWallet(user);
+        String refId = "PAYOUT_REQ_" + System.currentTimeMillis();
+        boolean reserved = walletService.reserveEarnedCoinsForPayout(
+                userId,
+                request.getCoinsRequested(),
+                refId,
+                "Host UPI payout request to " + cleanedUpi
+        );
+        if (!reserved) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Insufficient host earned coins balance"));
+        }
+
+        listenerProfileRepository.findByUserId(userId).ifPresent(profile -> {
+            profile.setPayoutUpiId(cleanedUpi);
+            listenerProfileRepository.save(profile);
+        });
+
+        HostPayoutRequest saved = payoutRequestRepository.save(
+                HostPayoutRequest.builder()
+                        .user(user)
+                        .coinsRequested(request.getCoinsRequested())
+                        .amountInr(BigDecimal.valueOf(request.getCoinsRequested()))
+                        .upiId(cleanedUpi)
+                        .status(PayoutStatus.PENDING)
+                        .build()
+        );
+
+        Map<String, Object> body = new LinkedHashMap<>(payoutResponse(saved));
+        body.put("earnedCoinsBalance", walletService.getEarnedBalance(userId));
+        return ResponseEntity.ok(body);
+    }
+
     /**
      * Production Google Play In-App Purchase Verification Endpoint.
      */
@@ -127,6 +200,20 @@ public class WalletController {
         );
     }
 
+    private Map<String, Object> payoutResponse(HostPayoutRequest req) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", req.getId());
+        item.put("coinsRequested", req.getCoinsRequested());
+        item.put("amountInr", req.getAmountInr());
+        item.put("upiId", req.getUpiId());
+        item.put("status", req.getStatus());
+        item.put("transactionReference", req.getTransactionReference());
+        item.put("adminNotes", req.getAdminNotes());
+        item.put("createdAt", req.getCreatedAt());
+        item.put("processedAt", req.getProcessedAt());
+        return item;
+    }
+
     @Data
     public static class PlayPurchaseVerificationRequest {
         @NotNull
@@ -139,5 +226,14 @@ public class WalletController {
         private String productId;
         @NotBlank
         private String orderId;
+    }
+
+    @Data
+    public static class CreatePayoutRequest {
+        @NotNull
+        @Min(100)
+        private Long coinsRequested;
+        @NotBlank
+        private String upiId;
     }
 }

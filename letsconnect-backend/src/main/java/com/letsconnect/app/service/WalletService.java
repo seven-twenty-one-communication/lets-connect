@@ -128,4 +128,57 @@ public class WalletService {
                         .build()
         );
     }
+
+    @Transactional
+    public boolean reserveEarnedCoinsForPayout(UUID hostUserId, long coinsToWithdraw, String refId, String description) {
+        if (coinsToWithdraw <= 0) {
+            throw new IllegalArgumentException("Withdrawal coin amount must be positive");
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(hostUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for host: " + hostUserId));
+
+        if (wallet.getEarnedCoinsBalance() < coinsToWithdraw) {
+            return false;
+        }
+
+        wallet.setEarnedCoinsBalance(wallet.getEarnedCoinsBalance() - coinsToWithdraw);
+        walletRepository.save(wallet);
+
+        coinTransactionRepository.save(
+                CoinTransaction.builder()
+                        .wallet(wallet)
+                        .user(wallet.getUser())
+                        .amount(-coinsToWithdraw)
+                        .balanceAfter(wallet.getEarnedCoinsBalance())
+                        .transactionType(TransactionType.PAYOUT_WITHDRAWAL)
+                        .referenceId(refId)
+                        .description(description)
+                        .build()
+        );
+        return true;
+    }
+
+    @Transactional
+    public void refundEarnedCoinsFromRejectedPayout(UUID hostUserId, long coinsToRefund, String refId, String description) {
+        if (coinsToRefund <= 0) {
+            return;
+        }
+        Wallet wallet = walletRepository.findByUserIdWithLock(hostUserId)
+                .orElseThrow(() -> new IllegalArgumentException("Wallet not found for host: " + hostUserId));
+
+        wallet.setEarnedCoinsBalance(wallet.getEarnedCoinsBalance() + coinsToRefund);
+        walletRepository.save(wallet);
+
+        coinTransactionRepository.save(
+                CoinTransaction.builder()
+                        .wallet(wallet)
+                        .user(wallet.getUser())
+                        .amount(coinsToRefund)
+                        .balanceAfter(wallet.getEarnedCoinsBalance())
+                        .transactionType(TransactionType.ADMIN_CREDIT)
+                        .referenceId(refId)
+                        .description(description)
+                        .build()
+        );
+    }
 }
