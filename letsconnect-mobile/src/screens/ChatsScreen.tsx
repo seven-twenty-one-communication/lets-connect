@@ -666,6 +666,7 @@ const styles = StyleSheet.create({
   },
   composerInput: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     maxHeight: 112,
     borderRadius: 22,

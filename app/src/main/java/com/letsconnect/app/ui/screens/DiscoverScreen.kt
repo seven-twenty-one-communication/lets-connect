@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -187,7 +188,7 @@ fun DiscoverScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(if (metrics.isSmallPhone) 40.dp else 44.dp)
+                                .size(if (metrics.isSmallPhone) 38.dp else 44.dp)
                                 .clip(CircleShape)
                                 .border(
                                     width = 2.dp,
@@ -204,11 +205,15 @@ fun DiscoverScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
-                        Spacer(modifier = Modifier.width(10.dp))
+                        Spacer(modifier = Modifier.width(if (metrics.isSmallPhone) 8.dp else 10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "LetsConnect",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                style = (if (metrics.isSmallPhone) {
+                                    MaterialTheme.typography.titleMedium
+                                } else {
+                                    MaterialTheme.typography.titleLarge
+                                }).copy(fontWeight = FontWeight.Bold),
                                 color = colorScheme.onBackground,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -607,9 +612,9 @@ private fun InstantConnectHeroCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(heroBrush)
-                .padding(18.dp)
+                .padding(16.dp)
         ) {
-            val narrowHero = maxWidth < 330.dp
+            val narrowHero = maxWidth < 360.dp
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -677,7 +682,10 @@ private fun InstantConnectHeroCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = colorScheme.onPrimary.copy(alpha = 0.88f)
                         )
-                        HeroConnectButton(onQuickConnect = onQuickConnect)
+                        HeroConnectButton(
+                            onQuickConnect = onQuickConnect,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 } else {
                     Row(
@@ -710,7 +718,10 @@ private fun InstantConnectHeroCard(
 }
 
 @Composable
-private fun HeroConnectButton(onQuickConnect: () -> Unit) {
+private fun HeroConnectButton(
+    onQuickConnect: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colorScheme = MaterialTheme.colorScheme
     val extras = LetsConnectThemeExtras.colors
     Surface(
@@ -718,10 +729,13 @@ private fun HeroConnectButton(onQuickConnect: () -> Unit) {
         shape = RoundedCornerShape(50),
         color = extras.surfaceLowest,
         border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.45f)),
-        modifier = Modifier.testTag("instant_connect_button")
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .testTag("instant_connect_button")
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -734,7 +748,10 @@ private fun HeroConnectButton(onQuickConnect: () -> Unit) {
             Text(
                 text = "Connect",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = colorScheme.onSurface
+                color = colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -1014,14 +1031,20 @@ private fun EditorialCompanionCard(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Footer: Rate + Chat + Hot Pink Pill Call Button (wraps cleanly on narrow cards)
-                FlowRow(
+                // Footer: Clean two-tier layout so Rate, Chat, and Call Now are 100% visible on every mobile width
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.MonetizationOn,
                                 contentDescription = null,
@@ -1035,18 +1058,24 @@ private fun EditorialCompanionCard(
                                     fontFamily = MonoFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = colorScheme.onSurface
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${companion.totalCallsCompleted}+ calls completed",
+                            text = "${companion.totalCallsCompleted}+ calls",
                             style = MaterialTheme.typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant
+                            color = colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
@@ -1055,45 +1084,52 @@ private fun EditorialCompanionCard(
                             color = colorScheme.surfaceVariant,
                             border = BorderStroke(1.dp, colorScheme.outlineVariant),
                             modifier = Modifier
-                                .height(48.dp)
+                                .weight(0.42f)
+                                .heightIn(min = 48.dp)
                                 .testTag("chat_button_${companion.id}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.ChatBubbleOutline,
                                     contentDescription = "Chat",
                                     tint = colorScheme.secondary,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "Chat",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = colorScheme.onSurface
+                                    color = colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
 
-                        Button(
+                        Surface(
                             onClick = onCallNow,
                             enabled = isAvailable,
-                            contentPadding = PaddingValues(0.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.Transparent,
-                                disabledContainerColor = Color.Transparent
-                            ),
                             shape = RoundedCornerShape(50),
+                            color = Color.Transparent,
                             modifier = Modifier
-                                .height(48.dp)
+                                .weight(0.58f)
+                                .heightIn(min = 48.dp)
                                 .testTag("call_button_${companion.id}")
                         ) {
                             Row(
                                 modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .background(callGradient, RoundedCornerShape(50))
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -1106,7 +1142,10 @@ private fun EditorialCompanionCard(
                                 Text(
                                     text = if (isAvailable) "Call Now" else "Busy",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isAvailable) colorScheme.onPrimary else colorScheme.onSurfaceVariant
+                                    color = if (isAvailable) colorScheme.onPrimary else colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }

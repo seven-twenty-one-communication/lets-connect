@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -474,43 +475,99 @@ private fun WalletSummaryCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Column(modifier = Modifier.widthIn(min = 160.dp)) {
-                    Text(
-                        text = "${uiState.coinBalance} Coins",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = MonoFontFamily,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Available for 1-on-1 voice calls",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Button(
-                    onClick = onOpenRecharge,
-                    shape = RoundedCornerShape(50),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = extras.coinGold,
-                        contentColor = extras.onCoinGold
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    modifier = Modifier.testTag("wallet_add_coins_button")
-                ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Recharge",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                    )
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val stackBalanceRow = maxWidth < 300.dp
+                if (stackBalanceRow) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column {
+                            Text(
+                                text = "${uiState.coinBalance} Coins",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = MonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Available for 1-on-1 voice calls",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = onOpenRecharge,
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = extras.coinGold,
+                                contentColor = extras.onCoinGold
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("wallet_add_coins_button")
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Recharge",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${uiState.coinBalance} Coins",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontFamily = MonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Available for 1-on-1 voice calls",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Button(
+                            onClick = onOpenRecharge,
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = extras.coinGold,
+                                contentColor = extras.onCoinGold
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("wallet_add_coins_button")
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Recharge",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
             }
 
@@ -521,35 +578,81 @@ private fun WalletSummaryCard(
                 color = colorScheme.surfaceVariant,
                 border = BorderStroke(1.dp, colorScheme.outlineVariant)
             ) {
-                FlowRow(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(14.dp)
                 ) {
-                    Column(modifier = Modifier.widthIn(min = 160.dp)) {
-                        Text(
-                            text = "Host Earned Coins (60% Share)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${uiState.earnedCoins} Coins (≈ ₹${uiState.earnedCoins})",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFamily = MonoFontFamily
-                            ),
-                            color = extras.onlineGreen
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onOpenPayout,
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.7f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.secondary),
-                        modifier = Modifier.testTag("wallet_withdraw_upi_button")
-                    ) {
-                        Text("UPI Payout")
+                    val stackPayoutRow = maxWidth < 290.dp
+                    if (stackPayoutRow) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Host Earned Coins (60% Share)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${uiState.earnedCoins} Coins (≈ ₹${uiState.earnedCoins})",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = MonoFontFamily
+                                    ),
+                                    color = extras.onlineGreen,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = onOpenPayout,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.secondary),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 46.dp)
+                                    .testTag("wallet_withdraw_upi_button")
+                            ) {
+                                Text("UPI Payout", maxLines = 1, softWrap = false)
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Host Earned Coins (60% Share)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${uiState.earnedCoins} Coins (≈ ₹${uiState.earnedCoins})",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontFamily = MonoFontFamily
+                                    ),
+                                    color = extras.onlineGreen,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            OutlinedButton(
+                                onClick = onOpenPayout,
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, colorScheme.secondary.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = colorScheme.secondary),
+                                modifier = Modifier
+                                    .heightIn(min = 46.dp)
+                                    .testTag("wallet_withdraw_upi_button")
+                            ) {
+                                Text("UPI Payout", maxLines = 1, softWrap = false)
+                            }
+                        }
                     }
                 }
             }
@@ -579,18 +682,15 @@ private fun HostPortalEntryCard(
         border = BorderStroke(1.dp, colorScheme.outlineVariant),
         modifier = Modifier.testTag("host_mode_switch")
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(hostBannerBrush)
                 .padding(18.dp)
         ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Column(modifier = Modifier.widthIn(min = 180.dp, max = 380.dp)) {
+            val stackBanner = maxWidth < 310.dp
+            val bannerCopy: @Composable (Modifier) -> Unit = { copyModifier ->
+                Column(modifier = copyModifier) {
                     Text(
                         text = when (session.hostStatus) {
                             HostApplicationStatus.APPROVED -> if (session.isHostOnline) "● ONLINE HOST" else "✓ APPROVED HOST"
@@ -621,20 +721,49 @@ private fun HostPortalEntryCard(
                         color = colorScheme.onPrimary.copy(alpha = 0.88f)
                     )
                 }
+            }
+
+            val actionPill: @Composable (Modifier) -> Unit = { pillModifier ->
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = extras.surfaceLowest
+                    color = extras.surfaceLowest,
+                    modifier = pillModifier
                 ) {
-                    Text(
-                        text = when (session.hostStatus) {
-                            HostApplicationStatus.APPROVED -> "Open →"
-                            HostApplicationStatus.PENDING_REVIEW -> "View →"
-                            HostApplicationStatus.NOT_APPLIED -> "Register →"
-                        },
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = colorScheme.onSurface,
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                    )
+                    ) {
+                        Text(
+                            text = when (session.hostStatus) {
+                                HostApplicationStatus.APPROVED -> "Open →"
+                                HostApplicationStatus.PENDING_REVIEW -> "View →"
+                                HostApplicationStatus.NOT_APPLIED -> "Register →"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            if (stackBanner) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    bannerCopy(Modifier.fillMaxWidth())
+                    actionPill(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    bannerCopy(Modifier.weight(1f))
+                    actionPill(Modifier)
                 }
             }
         }
@@ -712,7 +841,7 @@ private fun AccountActionButtons(
             colors = ButtonDefaults.outlinedButtonColors(contentColor = extras.onOnlineGreenContainer),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .heightIn(min = 50.dp)
                 .testTag("crisis_helplines_button")
         ) {
             Icon(
@@ -736,12 +865,12 @@ private fun AccountActionButtons(
             border = BorderStroke(1.dp, extras.busyRed.copy(alpha = 0.5f)),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .heightIn(min = 50.dp)
                 .testTag("sign_out_button")
         ) {
             Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Sign Out")
+            Text("Sign Out", maxLines = 1, softWrap = false)
         }
     }
 }

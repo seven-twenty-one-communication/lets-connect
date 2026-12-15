@@ -60,3 +60,38 @@ integrations:
 # Platform Commission
 platform:
   commission-percentage: 40.0 # 40% platform cut, 60% listener earning
+
+# Health Check & Actuator (strictly limit exposed endpoints to health & info)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  health:
+    redis:
+      enabled: ${REDIS_HEALTH_ENABLED:false}
+  endpoint:
+    health:
+      show-details: when_authorized
+      probes:
+        enabled: true
+
+# OpenAPI / Swagger UI (/swagger-ui.html and /v3/api-docs)
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+    persist-authorization: true
+
+# Structured Debug Logging with per-request correlation ID (X-Request-Id)
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId:-system}] %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.letsconnect.app: ${APP_LOG_LEVEL:INFO}
+

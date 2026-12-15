@@ -31,3 +31,13 @@ integrations:
     play-billing: true
     seed-demo-hosts: true
     welcome-coins: 50
+
+management:
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.letsconnect.app: DEBUG
+

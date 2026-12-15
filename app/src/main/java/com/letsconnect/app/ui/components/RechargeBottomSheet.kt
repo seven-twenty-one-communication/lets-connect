@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -146,13 +147,17 @@ fun RechargeBottomSheet(
                                     containerColor = colorScheme.primary,
                                     contentColor = colorScheme.onPrimary
                                 ),
-                                modifier = Modifier.testTag("buy_pack_${pack.coinAmount}")
+                                modifier = Modifier
+                                    .heightIn(min = 46.dp)
+                                    .testTag("buy_pack_${pack.coinAmount}")
                             ) {
                                 Text(
                                     text = pack.priceInrLabel,
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontFamily = MonoFontFamily
-                                    )
+                                    ),
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

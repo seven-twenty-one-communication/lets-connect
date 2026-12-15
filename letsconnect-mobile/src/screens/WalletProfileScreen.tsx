@@ -197,13 +197,20 @@ export function WalletProfileScreen({
           </Text>
         </View>
 
-        <View style={styles.walletBalanceRow}>
+        <View
+          style={[
+            styles.walletBalanceRow,
+            responsive.isSmallPhone && styles.stackColumnStretch,
+          ]}>
           <View style={styles.flexGrowMin}>
             <Text
               style={[
                 styles.walletBalance,
                 responsive.isSmallPhone && styles.walletBalanceSmall,
-              ]}>
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}>
               {coinBalance} Coins
             </Text>
             <Text style={styles.walletSubtext}>
@@ -212,30 +219,48 @@ export function WalletProfileScreen({
           </View>
           <TouchableOpacity
             testID="wallet_recharge_button"
-            style={styles.rechargeBtn}
+            style={[
+              styles.rechargeBtn,
+              responsive.isSmallPhone && styles.fullWidthBtn,
+            ]}
             onPress={() => setShowRechargeModal(true)}>
-            <Text style={styles.rechargeBtnText}>+ Recharge</Text>
+            <Text style={styles.rechargeBtnText} numberOfLines={1}>
+              + Recharge
+            </Text>
           </TouchableOpacity>
         </View>
 
         {/* Host Earned Balance Sub-panel */}
-        <View style={styles.earnedBox}>
+        <View
+          style={[
+            styles.earnedBox,
+            responsive.isSmallPhone && styles.stackColumnStretch,
+          ]}>
           <View style={styles.flexGrowMin}>
             <Text style={styles.earnedLabel}>Host Earned Coins (60% Share)</Text>
-            <Text style={styles.earnedValue}>
+            <Text
+              style={styles.earnedValue}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.82}>
               {earnedCoinsBalance} Coins (≈ ₹{earnedCoinsBalance})
             </Text>
           </View>
           <TouchableOpacity
             testID="upi_payout_button"
-            style={styles.payoutBtn}
+            style={[
+              styles.payoutBtn,
+              responsive.isSmallPhone && styles.fullWidthBtn,
+            ]}
             onPress={() => {
               setPayoutCoins(
                 earnedCoinsBalance >= 100 ? String(earnedCoinsBalance) : '100',
               );
               setShowPayoutModal(true);
             }}>
-            <Text style={styles.payoutBtnText}>UPI Payout</Text>
+            <Text style={styles.payoutBtnText} numberOfLines={1}>
+              UPI Payout
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -664,7 +689,10 @@ export function WalletProfileScreen({
                   {payoutRequests.slice(0, 5).map(req => (
                     <View key={req.id} style={styles.helplineCard}>
                       <View style={styles.walletHeader}>
-                        <Text style={styles.packTitle}>
+                        <Text
+                          style={[styles.packTitle, {flex: 1, minWidth: 0}]}
+                          numberOfLines={1}
+                          ellipsizeMode="middle">
                           ₹{req.amountInr} · {req.upiId}
                         </Text>
                         <Text
@@ -909,9 +937,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  stackColumnStretch: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  fullWidthBtn: {
+    width: '100%',
+    alignItems: 'center',
+  },
   flexGrowMin: {
     flex: 1,
-    minWidth: 150,
+    minWidth: 0,
   },
   walletBalance: {
     color: Colors.textPrimary,
@@ -932,8 +968,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 16,
     paddingVertical: 11,
-    minHeight: 44,
+    minHeight: 46,
+    alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   rechargeBtnText: {
     color: Colors.onAccent,
@@ -969,8 +1007,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.secondary,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    minHeight: 40,
+    minHeight: 44,
+    alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   payoutBtnText: {
     color: Colors.secondary,
@@ -994,7 +1034,7 @@ const styles = StyleSheet.create({
   },
   hostBannerCopy: {
     flex: 1,
-    minWidth: 180,
+    minWidth: 150,
   },
   hostEyebrow: {
     color: 'rgba(255,255,255,0.88)',
@@ -1019,8 +1059,10 @@ const styles = StyleSheet.create({
     borderRadius: Radii.pill,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    minHeight: 40,
+    minHeight: 42,
+    alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   applyPillText: {
     color: Colors.textPrimary,
@@ -1190,7 +1232,7 @@ const styles = StyleSheet.create({
   },
   packInfo: {
     flex: 1,
-    minWidth: 150,
+    minWidth: 0,
   },
   packTitle: {
     color: Colors.textPrimary,
@@ -1206,12 +1248,13 @@ const styles = StyleSheet.create({
   buyBtn: {
     backgroundColor: Colors.primary,
     borderRadius: Radii.pill,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 11,
-    minWidth: 78,
+    minWidth: 72,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   buyBtnText: {
     color: Colors.onPrimary,

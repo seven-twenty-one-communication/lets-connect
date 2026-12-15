@@ -223,7 +223,9 @@ export function HostPortalScreen({
               onPress={() => setSelectedGender(option)}>
               <Text
                 style={[styles.chipText, active && styles.chipTextSelected]}
-                numberOfLines={1}>
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}>
                 {option}
               </Text>
             </TouchableOpacity>
@@ -274,10 +276,16 @@ export function HostPortalScreen({
                       styles.slotTitle,
                       active && styles.slotTitleSelected,
                     ]}
-                    numberOfLines={1}>
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}>
                     {slot.title}
                   </Text>
-                  <Text style={styles.slotHours} numberOfLines={1}>
+                  <Text
+                    style={styles.slotHours}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}>
                     {slot.hours}
                   </Text>
                 </TouchableOpacity>
@@ -689,6 +697,7 @@ const styles = StyleSheet.create({
   },
   topTitleWrap: {
     flex: 1,
+    minWidth: 0,
   },
   topTitle: {
     color: Colors.textPrimary,
@@ -706,6 +715,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
+    flexShrink: 0,
   },
   statusPillNew: {
     backgroundColor: Colors.secondaryContainer,
@@ -745,6 +755,7 @@ const styles = StyleSheet.create({
   },
   colHalf: {
     flex: 1,
+    minWidth: 0,
     gap: 16,
   },
   welcomeBanner: {
@@ -839,6 +850,7 @@ const styles = StyleSheet.create({
   },
   genderPill: {
     flex: 1,
+    minWidth: 0,
     minHeight: 46,
     borderRadius: Radii.pill,
     backgroundColor: Colors.surfaceLight,
@@ -883,6 +895,7 @@ const styles = StyleSheet.create({
   },
   slotCard: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: Colors.surfaceLight,
     borderColor: Colors.border,
     borderWidth: 1,

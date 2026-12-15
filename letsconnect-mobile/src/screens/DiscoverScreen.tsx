@@ -223,9 +223,9 @@ export function DiscoverScreen({
           </Text>
         </TouchableOpacity>
 
-        {/* Card Footer: Rate + Chat + Hot Pink Call Now (wraps gracefully on tight cards) */}
+        {/* Card Footer: Rate strip above full-width weighted Chat + Call Now buttons */}
         <View style={styles.hostFooter}>
-          <View style={styles.rateWrap}>
+          <View style={styles.rateMetaRow}>
             <Text style={styles.rateText} numberOfLines={1}>
               🪙 {host.pricePerMinuteCoins} coins/min
             </Text>
@@ -237,8 +237,15 @@ export function DiscoverScreen({
             <TouchableOpacity
               testID={`chat_button_${host.userId}`}
               style={styles.chatPillBtn}
+              activeOpacity={0.82}
               onPress={() => onOpenChat(host)}>
-              <Text style={styles.chatPillText}>💬 Chat</Text>
+              <Text
+                style={styles.chatPillText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
+                💬 Chat
+              </Text>
             </TouchableOpacity>
             <TouchableOpacity
               testID={`call_button_${host.userId}`}
@@ -246,13 +253,17 @@ export function DiscoverScreen({
                 styles.callPillBtn,
                 !isAvailable && styles.callPillDisabled,
               ]}
+              activeOpacity={0.85}
               disabled={!isAvailable}
               onPress={() => onCallHost(host)}>
               <Text
                 style={[
                   styles.callPillText,
                   !isAvailable && styles.callPillTextDisabled,
-                ]}>
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}>
                 {isAvailable ? '📞 Call Now' : 'Busy'}
               </Text>
             </TouchableOpacity>
@@ -359,7 +370,7 @@ export function DiscoverScreen({
             <View
               style={[
                 styles.heroBottomRow,
-                responsive.isSmallPhone && styles.heroBottomRowStacked,
+                responsive.width < 390 && styles.heroBottomRowStacked,
               ]}>
               <View style={styles.heroCopy}>
                 <Text style={styles.heroTitle}>Talk 1-on-1 Instantly</Text>
@@ -371,13 +382,20 @@ export function DiscoverScreen({
                 testID="instant_connect_button"
                 style={[
                   styles.heroConnectBtn,
+                  responsive.width < 390 && styles.heroConnectBtnFull,
                   !quickConnectCandidate && styles.disabledOpacity,
                 ]}
                 disabled={!quickConnectCandidate}
                 onPress={() =>
                   quickConnectCandidate && onCallHost(quickConnectCandidate)
                 }>
-                <Text style={styles.heroConnectText}>⚡ Connect</Text>
+                <Text
+                  style={styles.heroConnectText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}>
+                  ⚡ Connect
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -545,12 +563,14 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
   headerBrandWrap: {
     flex: 1,
+    minWidth: 0,
   },
   userAvatarRing: {
     width: 44,
@@ -635,6 +655,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(124, 58, 237, 0.65)',
     gap: 14,
+    overflow: 'hidden',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -673,10 +694,11 @@ const styles = StyleSheet.create({
   },
   heroBottomRowStacked: {
     flexDirection: 'column',
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
   },
   heroCopy: {
     flex: 1,
+    minWidth: 0,
   },
   heroTitle: {
     color: Colors.onPrimary,
@@ -697,8 +719,13 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 212, 255, 0.5)',
     paddingHorizontal: 16,
     paddingVertical: 11,
-    minHeight: 44,
+    minHeight: 46,
+    alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  heroConnectBtnFull: {
+    width: '100%',
   },
   heroConnectText: {
     color: Colors.textPrimary,
@@ -822,28 +849,32 @@ const styles = StyleSheet.create({
   },
   gridCell: {
     flex: 1,
+    minWidth: 0,
   },
   hostCard: {
     flex: 1,
+    width: '100%',
     backgroundColor: Colors.surface,
     borderColor: Colors.border,
     borderWidth: 1,
     borderRadius: Radii.xl,
     gap: 14,
     justifyContent: 'space-between',
+    overflow: 'hidden',
   },
   hostTopRow: {
     flexDirection: 'row',
     gap: 12,
   },
   hostAvatarCol: {
-    width: 70,
+    width: 68,
     alignItems: 'center',
+    flexShrink: 0,
   },
   hostAvatarRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
     backgroundColor: Colors.surfaceLight,
     borderWidth: 2.5,
     borderColor: Colors.primary,
@@ -851,9 +882,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hostAvatarRingCompact: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
   },
   hostAvatarInitials: {
     color: Colors.textPrimary,
@@ -876,6 +907,7 @@ const styles = StyleSheet.create({
   },
   hostInfoCol: {
     flex: 1,
+    minWidth: 0,
     gap: 6,
   },
   hostNameRow: {
@@ -888,6 +920,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     gap: 4,
   },
   hostName: {
@@ -990,33 +1023,39 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   hostFooter: {
+    width: '100%',
+    gap: 10,
+  },
+  rateMetaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
-  },
-  rateWrap: {
-    flexShrink: 1,
+    gap: 6,
   },
   rateText: {
     color: Colors.textPrimary,
     fontSize: 14,
     fontWeight: '700',
     fontFamily: Fonts.mono,
+    flexShrink: 1,
   },
   rateSubtext: {
     color: Colors.textSecondary,
     fontSize: 11,
-    marginTop: 2,
+    flexShrink: 1,
   },
   footerActions: {
     flexDirection: 'row',
+    width: '100%',
     gap: 8,
   },
   chatPillBtn: {
-    minHeight: 44,
-    paddingHorizontal: 14,
+    flex: 0.42,
+    minWidth: 0,
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     borderRadius: Radii.pill,
     backgroundColor: Colors.surfaceLight,
     borderWidth: 1,
@@ -1028,10 +1067,14 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: 13,
     fontWeight: '600',
+    textAlign: 'center',
   },
   callPillBtn: {
-    minHeight: 44,
-    paddingHorizontal: 16,
+    flex: 0.58,
+    minWidth: 0,
+    minHeight: 46,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: Radii.pill,
     backgroundColor: Colors.primary,
     alignItems: 'center',
@@ -1044,6 +1087,7 @@ const styles = StyleSheet.create({
     color: Colors.onPrimary,
     fontSize: 13,
     fontWeight: '700',
+    textAlign: 'center',
   },
   callPillTextDisabled: {
     color: Colors.textMuted,

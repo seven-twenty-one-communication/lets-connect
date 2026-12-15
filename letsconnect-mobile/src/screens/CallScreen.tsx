@@ -548,6 +548,7 @@ const styles = StyleSheet.create({
   },
   sandboxPill: {
     flexShrink: 1,
+    minWidth: 0,
     backgroundColor: Colors.secondaryContainer,
     borderColor: Colors.secondary,
     borderWidth: 1,
@@ -761,12 +762,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-evenly',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   controlItem: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     gap: 6,
-    minWidth: 68,
   },
   controlCircle: {
     backgroundColor: Colors.surfaceLight,
